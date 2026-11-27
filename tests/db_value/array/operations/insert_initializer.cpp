@@ -39,7 +39,16 @@ int test_insert_no_realloc() {
         VERIFY(r.data() == v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
-    {  // mid
+    {  // mid1
+        uxs::db::value v(init);
+        std::initializer_list<uxs::db::value> tst = {"1", "6", "7", "8", "2", "3", "4", "5"};
+        v.reserve(uxs::db::array_tag, 10);
+        auto r = v.as_array();
+        v.insert(1, ins);
+        VERIFY(r.data() == v.as_array().data());
+        CHECK_ARRAY(v, tst.size(), tst.begin());
+    }
+    {  // mid2
         uxs::db::value v(init);
         std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "6", "7", "8", "4", "5"};
         v.reserve(uxs::db::array_tag, 10);
@@ -71,7 +80,15 @@ int test_insert_needs_realloc() {
         VERIFY(r.data() != v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
-    {  // mid
+    {  // mid1
+        uxs::db::value v(init);
+        std::initializer_list<uxs::db::value> tst = {"1", "10", "11", "12", "13", "14", "15", "16", "2", "3", "4", "5"};
+        auto r = v.as_array();
+        v.insert(1, ins);
+        VERIFY(r.data() != v.as_array().data());
+        CHECK_ARRAY(v, tst.size(), tst.begin());
+    }
+    {  // mid2
         uxs::db::value v(init);
         std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "10", "11", "12", "13", "14", "15", "16", "4", "5"};
         auto r = v.as_array();

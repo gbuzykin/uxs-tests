@@ -26,7 +26,7 @@ int test_insert_empty() {
         v.insert(v.size(), ins.begin(), ins.end());
         CHECK_ARRAY_EMPTY(v);
         // insert empty to not empty :
-        v.insert(v.size(), ins2.begin(), ins2.end());
+        v.insert(v.size(), ins2.begin(), ins2.end());  // prepare not empty
         CHECK_ARRAY(v, ins2.size(), ins2.begin());
         // back
         v.insert(v.size(), ins.begin(), ins.end());
@@ -44,7 +44,7 @@ int test_insert_empty() {
         v.insert(v.size(), ins.begin(), ins.end());
         CHECK_ARRAY_EMPTY(v);
         // insert empty to not empty :
-        v.insert(v.size(), ins2.begin(), ins2.end());
+        v.insert(v.size(), ins2.begin(), ins2.end());  // prepare not empty
         CHECK_ARRAY(v, ins2.size(), ins2.begin());
         // back
         v.insert(v.size(), ins.begin(), ins.end());
@@ -72,12 +72,21 @@ int test_insert_no_realloc() {
         VERIFY(r.data() == v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
-    {  // mid
+    {  // mid1
         uxs::db::value v(init);
         std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "6", "7", "8", "4", "5"};
         v.reserve(uxs::db::array_tag, 10);
         auto r = v.as_array();
         v.insert(3, ins.begin(), ins.end());
+        VERIFY(r.data() == v.as_array().data());
+        CHECK_ARRAY(v, tst.size(), tst.begin());
+    }
+    {  // mid2
+        uxs::db::value v(init);
+        std::initializer_list<uxs::db::value> tst = {"1", "6", "7", "8", "2", "3", "4", "5"};
+        v.reserve(uxs::db::array_tag, 10);
+        auto r = v.as_array();
+        v.insert(1, ins.begin(), ins.end());
         VERIFY(r.data() == v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
@@ -105,11 +114,19 @@ int test_insert_needs_realloc() {
         VERIFY(r.data() != v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
-    {  // mid
+    {  // mid1
         uxs::db::value v(init);
         std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "10", "11", "12", "4", "5", "6", "7", "8"};
         auto r = v.as_array();
         v.insert(3, ins.begin(), ins.end());
+        VERIFY(r.data() != v.as_array().data());
+        CHECK_ARRAY(v, tst.size(), tst.begin());
+    }
+    {  // mid2
+        uxs::db::value v(init);
+        std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "4", "5", "6", "10", "11", "12", "7", "8"};
+        auto r = v.as_array();
+        v.insert(6, ins.begin(), ins.end());
         VERIFY(r.data() != v.as_array().data());
         CHECK_ARRAY(v, tst.size(), tst.begin());
     }
@@ -124,32 +141,24 @@ int test_insert_needs_realloc() {
     return 0;
 }
 
-int test_not_an_array_random_access_range_assignable() { return test_not_an_array<std::vector<uxs::db::value>>(); }
-int test_insert_empty_random_access_range_assignable() { return test_insert_empty<std::vector<uxs::db::value>>(); }
-int test_insert_no_realloc_random_access_range_assignable() {
-    return test_insert_no_realloc<std::vector<uxs::db::value>>();
-}
-int test_insert_needs_realloc_random_access_range_assignable() {
-    return test_insert_needs_realloc<std::vector<uxs::db::value>>();
-}
+int test_not_an_array_random_access_range() { return test_not_an_array<std::vector<uxs::db::value>>(); }
+int test_insert_empty_random_access_range() { return test_insert_empty<std::vector<uxs::db::value>>(); }
+int test_insert_no_realloc_random_access_range() { return test_insert_no_realloc<std::vector<uxs::db::value>>(); }
+int test_insert_needs_realloc_random_access_range() { return test_insert_needs_realloc<std::vector<uxs::db::value>>(); }
 
-int test_not_an_array_generic_input_range_assignable() { return test_not_an_array<std::list<uxs::db::value>>(); }
-int test_insert_empty_generic_input_range_assignable() { return test_insert_empty<std::list<uxs::db::value>>(); }
-int test_insert_no_realloc_generic_input_range_assignable() {
-    return test_insert_no_realloc<std::list<uxs::db::value>>();
-}
-int test_insert_needs_realloc_generic_input_range_assignable() {
-    return test_insert_needs_realloc<std::list<uxs::db::value>>();
-}
+int test_not_an_array_generic_input_range() { return test_not_an_array<std::list<uxs::db::value>>(); }
+int test_insert_empty_generic_input_range() { return test_insert_empty<std::list<uxs::db::value>>(); }
+int test_insert_no_realloc_generic_input_range() { return test_insert_no_realloc<std::list<uxs::db::value>>(); }
+int test_insert_needs_realloc_generic_input_range() { return test_insert_needs_realloc<std::list<uxs::db::value>>(); }
 
 }  // namespace
 
-ADD_TEST_CASE("", "db::value", test_not_an_array_random_access_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_empty_random_access_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_no_realloc_random_access_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_needs_realloc_random_access_range_assignable);
+ADD_TEST_CASE("", "db::value", test_not_an_array_random_access_range);
+ADD_TEST_CASE("", "db::value", test_insert_empty_random_access_range);
+ADD_TEST_CASE("", "db::value", test_insert_no_realloc_random_access_range);
+ADD_TEST_CASE("", "db::value", test_insert_needs_realloc_random_access_range);
 
-ADD_TEST_CASE("", "db::value", test_not_an_array_generic_input_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_empty_generic_input_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_no_realloc_generic_input_range_assignable);
-ADD_TEST_CASE("", "db::value", test_insert_needs_realloc_generic_input_range_assignable);
+ADD_TEST_CASE("", "db::value", test_not_an_array_generic_input_range);
+ADD_TEST_CASE("", "db::value", test_insert_empty_generic_input_range);
+ADD_TEST_CASE("", "db::value", test_insert_no_realloc_generic_input_range);
+ADD_TEST_CASE("", "db::value", test_insert_needs_realloc_generic_input_range);
