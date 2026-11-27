@@ -1,7 +1,5 @@
 #include "uxs_testsuite/dynarray_tests.h"
 
-#include <array>
-
 using namespace uxs_testsuite;
 
 namespace {
@@ -11,9 +9,9 @@ int test_reserve_empty() {
     test_allocator<void> al;
 
     {
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
         v.reserve(0);
-        VERIFY(v.capacity() == 2);
+        VERIFY(v.capacity() == 0);
         VERIFY(T::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
         v.reserve(10);
@@ -33,9 +31,8 @@ int test_reserve_more() {
     test_allocator<void> al;
 
     {
-        std::array<Ty, 5> init = {1, 2, 3, 4, 5};
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(init.size(), al);
-        for (size_t n = 0; n < v.size(); ++n) { v[n] = init[n]; }
+        std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
         al.reset_alloc_detected();
         size_t cap = v.capacity() + 10;
         v.reserve(cap);
@@ -58,9 +55,8 @@ int test_reserve_less() {
     test_allocator<void> al;
 
     {
-        std::array<Ty, 5> init = {1, 2, 3, 4, 5};
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(init.size(), al);
-        for (size_t n = 0; n < v.size(); ++n) { v[n] = init[n]; }
+        std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
         v.reserve(v.capacity() + 10);
         al.reset_alloc_detected();
 

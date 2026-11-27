@@ -9,9 +9,9 @@ int test_size_empty() {
     test_allocator<void> al;
 
     {
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(0, al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(0, al);
         CHECK_EMPTY(v);
-        VERIFY(v.capacity() == 2);
+        VERIFY(v.capacity() == 0);
         VERIFY(v.get_allocator() == al);
         VERIFY(T::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
@@ -28,7 +28,7 @@ int test_size_not_empty() {
 
     {
         int tst[] = {0, 0, 0, 0, 0};
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(5, al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, al);
         CHECK(v, 5, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(v.get_allocator() == al);

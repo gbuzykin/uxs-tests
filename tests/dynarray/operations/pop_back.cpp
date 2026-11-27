@@ -1,7 +1,5 @@
 #include "uxs_testsuite/dynarray_tests.h"
 
-#include <array>
-
 using namespace uxs_testsuite;
 
 namespace {
@@ -11,10 +9,9 @@ int test_pop_back() {
     test_allocator<void> al;
 
     {
-        std::array<Ty, 5> init = {1, 2, 3, 4, 5};
+        std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         int tst[] = {1, 2, 3, 4};
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(init.size(), al);
-        for (size_t n = 0; n < v.size(); ++n) { v[n] = init[n]; }
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
         al.reset_alloc_detected();
         v.pop_back();
         CHECK(v, 4, tst);

@@ -6,9 +6,9 @@ namespace {
 
 template<typename Ty = T>
 int test_empty_default_alloc() {
-    uxs::dynarray<Ty, 2> v;
+    uxs::dynarray<Ty, 0> v;
     CHECK_EMPTY(v);
-    VERIFY(v.capacity() == 2);
+    VERIFY(v.capacity() == 0);
     return 0;
 }
 
@@ -17,9 +17,9 @@ int test_empty_external_alloc() {
     test_allocator<void> al;
 
     {
-        uxs::dynarray<Ty, 2, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
         CHECK_EMPTY(v);
-        VERIFY(v.capacity() == 2);
+        VERIFY(v.capacity() == 0);
         VERIFY(v.get_allocator() == al);
         VERIFY(T::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
