@@ -178,6 +178,7 @@ namespace {
 
 std::random_device r;
 std::seed_seq seed{r(), r(), r(), r(), r()};
+std::default_random_engine generator(seed);
 
 //-----------------------------------------------------------------------------
 // Sanity tests
@@ -1448,9 +1449,6 @@ struct test_context_i64 {
 };
 
 void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::none) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
                                                         std::numeric_limits<int64_t>::max());
 
@@ -1682,9 +1680,6 @@ struct test_context_fp {
 
 template<typename Ty>
 void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
     static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
     static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
@@ -1874,9 +1869,6 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (fixed with locale)"
 
 template<typename Ty>
 void bruteforce_fp_sci(int iter_count, bool general) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
     static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
     static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
@@ -2041,9 +2033,6 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (general)", []() {
 
 template<typename Ty>
 void bruteforce_fp_hex(int iter_count) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
     static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
     static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
@@ -2172,9 +2161,6 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (hex)", []() {
 
 template<typename Ty>
 void bruteforce_fp_roundtrip(int iter_count) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
     static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
     static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
@@ -2303,9 +2289,6 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (roundtrip)", []() {
 
 template<typename Ty>
 void bruteforce_fp_big_prec(int iter_count) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
     static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
     static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
@@ -2457,9 +2440,6 @@ const size_t perf_data_set_size = 10000;
 
 template<typename Func>
 int perf_int64_to_string(const Func& fn, int n_secs) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     std::array<char, 128> buf;
     std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
                                                         std::numeric_limits<int64_t>::max());
@@ -2514,9 +2494,6 @@ ADD_TEST_CASE("2-perf", "<std::format_to> int64_t -> string",
 
 template<typename Func>
 int perf_string_to_int64(const Func& fn, int n_secs) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
                                                         std::numeric_limits<int64_t>::max());
 
@@ -2564,9 +2541,6 @@ ADD_TEST_CASE("2-perf", "<std::from_chars> string -> int64_t",
 
 template<typename Func, typename... Ts>
 int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     std::array<char, 4096> buf;
     std::uniform_int_distribution<int> pow_distr(0, 2046);
     std::uniform_int_distribution<uint64_t> mantissa_distr(0, (1ULL << 52) - 1);
@@ -2722,9 +2696,6 @@ ADD_TEST_CASE("2-perf", "<std::format_to> double -> string (  4000 prec)",
 
 template<typename Func>
 int perf_string_to_double(const Func& fn, int n_secs) {
-    std::default_random_engine generator;
-    generator.seed(seed);
-
     std::uniform_int_distribution<int> pow_distr(0, 2046);
     std::uniform_int_distribution<uint64_t> mantissa_distr(0, (1ULL << 52) - 1);
 

@@ -26,7 +26,7 @@ using namespace uxs_testsuite;
 /*static*/ const TestCase* TestCase::first_avail = nullptr;
 
 std::vector<std::string> g_include_test_category;
-std::vector<std::string> g_exclude_test_category = {"<legacy>"};
+std::vector<std::string> g_exclude_test_category = {};
 
 std::vector<std::string> g_include_test_group;
 std::vector<std::string> g_exclude_test_group;
@@ -42,6 +42,7 @@ using TestCategory = std::map<std::string_view, std::vector<const TestCase*>>;
 
 std::map<std::string_view, TestCategory> g_test_table;
 unsigned g_proc_num = 1;
+bool g_verbose = false;
 std::string g_testdata_path;
 
 std::string uxs_testsuite::report_error(const char* file, int line, const char* msg) {
@@ -102,12 +103,13 @@ void organize_test_cases() {
     };
 
     for (const TestCase* test = TestCase::first_avail; test; test = test->next_avail) {
-        if (test->category.empty() /* run sanity tests anyway */ ||
-            (is_matched(test->category, g_include_test_category) &&
-             !is_matched(test->category, g_exclude_test_category) &&
-             (g_include_test_group.empty() || is_matched(test->group_name, g_include_test_group)) &&
-             !is_matched(test->group_name, g_exclude_test_group))) {
-            auto& tests = g_test_table[test->category][test->group_name];
+        const bool is_sanity_test = test->category.empty();
+        const bool include_category = is_matched(test->category, g_include_test_category) &&
+                                      !is_matched(test->category, g_exclude_test_category);
+        const bool include_group = (g_include_test_group.empty() || is_matched(test->group, g_include_test_group)) &&
+                                   !is_matched(test->group, g_exclude_test_group);
+        if (is_sanity_test /* run sanity tests anyway */ || (include_category && include_group)) {
+            auto& tests = g_test_table[test->category][test->group];
             assert(std::find(tests.begin(), tests.end(), test) == tests.end());
             tests.push_back(test);
         }
@@ -130,26 +132,48 @@ void perform_common_test_cases(std::string_view tbl_name, const TestCategory& ca
     uxs::println("----------- {} -----------", title);
     for (const auto& group : category) {
         uxs::print("-- {} ... ", group.first).flush();
-        size_t test_count = group.second.size(), n = 1;
+        size_t test_count = group.second.size();
+        size_t n_test = 0;
+        size_t failure_count = 0;
         const auto start_time = std::chrono::system_clock::now();
         for (const auto* test : group.second) {
-            const std::string n_test_str = uxs::format("{}/{}", n, test_count);
-            uxs::stdbuf::out().write(n_test_str).flush();
-            VERIFY(test->test() == 0);
-            uxs::print("{:\b>{}}", "", n_test_str.size()).flush();
-            ++n;
+            if (g_verbose) {
+                uxs::print("{}:{}", test->file_name, test->line).flush();
+                try {
+                    VERIFY(test->test() == 0);
+                    uxs::println("\033[0;32m - OK!\033[0m");
+                } catch (const std::exception& ex) {
+                    uxs::println("\033[0;31m - FAILED!\033[0m ({})", ex.what());
+                    ++failure_count;
+                }
+            } else {
+                const std::string n_test_str = uxs::format("{}/{}", n_test + 1, test_count);
+                uxs::stdbuf::out().write(n_test_str);
+                uxs::print("{:\b>{}}", "", n_test_str.size()).flush();
+                try {
+                    VERIFY(test->test() == 0);
+                } catch (const std::exception& ex) {
+                    uxs::println("{}:{}\033[0;31m - FAILED!\033[0m ({})", test->file_name, test->line, ex.what());
+                    ++failure_count;
+                }
+            }
+            ++n_test;
         }
         const auto finish_time = std::chrono::system_clock::now();
         const auto duration = static_cast<std::uint64_t>(
             std::floor(.5 + std::chrono::duration_cast<std::chrono::seconds>(finish_time - start_time).count()));
+        if (failure_count == 0) {
+            uxs::print("\033[0;32mOK!\033[0m");
+        } else {
+            uxs::print("\033[0;31m{}/{} FAILED!\033[0m", failure_count, test_count);
+        }
         if (duration > 0) {
             const auto h = duration / 3600;
             const auto m = (duration - h * 3600) / 60;
             const auto s = duration - h * 3600 - m * 60;
-            uxs::println("\033[0;32mOK!\033[0m (in {}h {}m {}s)           ", h, m, s);
-        } else {
-            uxs::println("\033[0;32mOK!\033[0m            ");
+            uxs::print(" (in {}h {}m {}s)", h, m, s);
         }
+        uxs::println("                        ");
     }
 }
 
@@ -250,7 +274,7 @@ int perform_test_cases() {
         }
     } catch (const std::exception& ex) {
         uxs::stdbuf::out().endl();
-        uxs::println("\033[0;31mFAILED!\033[0m ({})            ", ex.what());
+        uxs::println("\033[0;31mexception caught: \033[0m ({})            ", ex.what());
         return -1;
     }
 
@@ -290,6 +314,7 @@ int main(int argc, char* argv[]) {
                       "Exclude test groups."
                << (uxs::cli::option({"-j", "--jobs="}) & uxs::cli::value("<N>", g_proc_num)) %
                       "Maximum job count to use."
+               << uxs::cli::option({"-v"}).set(g_verbose) % "Print test file names and lines for each test."
                << uxs::cli::option({"-h", "--help"}).set(show_help) % "Display this information.";
 
     auto parse_result = cli->parse(argc, argv);

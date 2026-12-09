@@ -70,13 +70,10 @@ int test_emplace_needs_realloc() {
     test_allocator<void> al;
 
     {
+        // back
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         int tst1[] = {1, 2, 3, 4, 5, 6};
-        int tst2[] = {1, 2, 3, 7, 4, 5, 6};
-        int tst3[] = {8, 1, 2, 3, 7, 4, 5, 6};
         uxs::vector<Ty, test_allocator<Ty>> v(init, al);
-        // back
-        v.shrink_to_fit();
         al.reset_alloc_detected();
         auto it = v.emplace(v.end(), 6);
         VERIFY(it == v.end() - 1);
@@ -84,23 +81,31 @@ int test_emplace_needs_realloc() {
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == 11);
         VERIFY(al.get_alloc_detected() == v.capacity());
+    }
+    {
         // mid
-        v.shrink_to_fit();
+        std::initializer_list<Ty> init = {1, 2, 3, 4, 5, 6, 7};
+        int tst2[] = {1, 2, 3, 8, 4, 5, 6, 7};
+        uxs::vector<Ty, test_allocator<Ty>> v(init, al);
         al.reset_alloc_detected();
-        it = v.emplace(v.begin() + 3, 7);
+        auto it = v.emplace(v.begin() + 3, 8);
         VERIFY(it == v.begin() + 3);
-        CHECK(v, 7, tst2);
+        CHECK(v, 8, tst2);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 12);
+        VERIFY(T::instance_count == 15);
         VERIFY(al.get_alloc_detected() == v.capacity());
+    }
+    {
         // front
-        v.shrink_to_fit();
+        std::initializer_list<Ty> init = {1, 2, 3, 8, 4, 5, 6, 7, 9};
+        int tst3[] = {10, 1, 2, 3, 8, 4, 5, 6, 7, 9};
+        uxs::vector<Ty, test_allocator<Ty>> v(init, al);
         al.reset_alloc_detected();
-        it = v.emplace(v.begin(), 8);
+        auto it = v.emplace(v.begin(), 10);
         VERIFY(it == v.begin());
-        CHECK(v, 8, tst3);
+        CHECK(v, 10, tst3);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 13);
+        VERIFY(T::instance_count == 19);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 

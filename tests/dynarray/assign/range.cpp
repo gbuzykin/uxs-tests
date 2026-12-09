@@ -84,7 +84,8 @@ int test_range_more_needs_realloc() {
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == 19);
         VERIFY(T::not_empty_count == 19);
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY((est::is_random_access_iterator<typename Src::iterator>::value ? al.get_alloc_detected() :
+                                                                                al.get_alloc_count()) == v.capacity());
     }
 
     VERIFY(T::instance_count == 0);

@@ -28,28 +28,30 @@ int test_insert_empty() {
         CHECK(v, 3, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 6 : 3));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY((est::is_random_access_iterator<typename Src::iterator>::value ? al.get_alloc_detected() :
+                                                                                al.get_alloc_count()) == v.capacity());
+        al.reset_alloc_detected();
         // back
         it = v.insert(v.end(), ins.begin(), ins.begin());
         VERIFY(it == v.end());
         CHECK(v, 3, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 6 : 3));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY(al.get_alloc_detected() == 0);
         // mid
         it = v.insert(v.begin() + 1, ins.begin(), ins.begin());
         VERIFY(it == v.begin() + 1);
         CHECK(v, 3, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 6 : 3));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY(al.get_alloc_detected() == 0);
         // front
         it = v.insert(v.begin(), ins.begin(), ins.begin());
         VERIFY(it == v.begin());
         CHECK(v, 3, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 6 : 3));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY(al.get_alloc_detected() == 0);
     }
 
     VERIFY(T::instance_count == 0);
@@ -117,7 +119,8 @@ int test_insert_needs_realloc() {
         CHECK(v, 8, tst1);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 16 : 13));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY((est::is_random_access_iterator<typename Src::iterator>::value ? al.get_alloc_detected() :
+                                                                                al.get_alloc_count()) == v.capacity());
         // mid
         v.shrink_to_fit();
         al.reset_alloc_detected();
@@ -126,7 +129,8 @@ int test_insert_needs_realloc() {
         CHECK(v, 11, tst2);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 19 : 16));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY((est::is_random_access_iterator<typename Src::iterator>::value ? al.get_alloc_detected() :
+                                                                                al.get_alloc_count()) == v.capacity());
         // front
         v.shrink_to_fit();
         al.reset_alloc_detected();
@@ -135,7 +139,8 @@ int test_insert_needs_realloc() {
         CHECK(v, 14, tst3);
         VERIFY(v.capacity() >= v.size());
         VERIFY(T::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 22 : 19));
-        VERIFY(al.get_alloc_detected() == v.capacity());
+        VERIFY((est::is_random_access_iterator<typename Src::iterator>::value ? al.get_alloc_detected() :
+                                                                                al.get_alloc_count()) == v.capacity());
     }
 
     VERIFY(T::instance_count == 0);

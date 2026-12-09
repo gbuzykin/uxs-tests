@@ -56,7 +56,8 @@ bool array_check(const uxs::db::value& v, size_t sz, InputIt src) {
 }
 
 template<typename InputIt,
-         typename = std::enable_if_t<uxs::db::detail::is_object_iterator<char, std::allocator<char>, InputIt>::value>>
+         typename =
+             std::enable_if_t<uxs::db::detail::is_object_compatible_iterator<char, std::allocator<char>, InputIt>::value>>
 bool object_check(const uxs::db::value& v, size_t sz, InputIt src) {
     if (v.type() != uxs::db::dtype::object || v.size() != sz) { return false; }
     auto r = v.as_object();

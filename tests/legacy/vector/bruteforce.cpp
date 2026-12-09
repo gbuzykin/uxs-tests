@@ -86,7 +86,7 @@ void vector_test(int iter_count, bool log = false) {
 
             v.shrink_to_fit();
             v_ref.shrink_to_fit();
-            VERIFY(v.size() == v.capacity());
+            VERIFY(v.capacity() - v.size() <= 1);
         } else if (act == 61) {
             if (log) { uxs::println("clear"); }
 

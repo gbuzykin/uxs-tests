@@ -260,8 +260,7 @@ uxs::db::value gen_random_database(std::default_random_engine& generator, int le
 }
 
 struct test_context {
-    explicit test_context(std::random_device& rd) : seed{rd(), rd(), rd(), rd(), rd()}, generator(seed) {}
-    std::seed_seq seed;
+    explicit test_context(std::seed_seq& seed) : generator(seed) {}
     std::default_random_engine generator;
 };
 
@@ -281,7 +280,10 @@ int test_json_bruteforce() {
     };
 
     util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) { ctx.emplace_back(rd); }
+    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(seed);
+    }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
     util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
@@ -321,10 +323,8 @@ int test_json_bruteforce() {
 }
 
 struct test_context_file {
-    test_context_file(std::string fname, std::random_device& rd)
-        : fname(std::move(fname)), seed{rd(), rd(), rd(), rd(), rd()}, generator(seed) {}
+    test_context_file(std::string fname, std::seed_seq& seed) : fname(std::move(fname)), generator(seed) {}
     std::string fname;
-    std::seed_seq seed;
     std::default_random_engine generator;
 };
 
@@ -352,7 +352,8 @@ int test_json_bruteforce_file() {
 
     util::not_relocatable_vector<test_context_file> ctx(g_proc_num);
     for (unsigned proc = 0; proc < g_proc_num; ++proc) {
-        ctx.emplace_back(uxs::format("{}json/test-file-{}.json", g_testdata_path, proc), rd);
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(uxs::format("{}json/test-file-{}.json", g_testdata_path, proc), seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
@@ -509,7 +510,10 @@ int test_json_bruteforce_serialize() {
     };
 
     util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) { ctx.emplace_back(rd); }
+    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(seed);
+    }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
     util::not_relocatable_vector<work_item_t> work_items(g_proc_num);

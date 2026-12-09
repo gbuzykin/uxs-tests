@@ -8,34 +8,35 @@
 
 using namespace uxs_testsuite;
 
-static_assert(
-    uxs::db::detail::is_object_item<char, std::allocator<char>, std::pair<std::string_view, uxs::db::value>>::value, "");
-static_assert(uxs::db::detail::is_object_item<wchar_t, std::allocator<wchar_t>,
-                                              std::pair<std::wstring_view, uxs::db::basic_value<wchar_t>>>::value,
+static_assert(uxs::db::detail::is_object_node_initializer<char, std::allocator<char>,
+                                                          std::pair<std::string_view, uxs::db::value>>::value,
               "");
-static_assert(
-    !uxs::db::detail::is_object_item<char, std::allocator<char>, std::pair<std::wstring_view, uxs::db::value>>::value,
-    "");
-static_assert(!uxs::db::detail::is_object_item<char, int, int>::value, "");
+static_assert(uxs::db::detail::is_object_node_initializer<
+                  wchar_t, std::allocator<wchar_t>, std::pair<std::wstring_view, uxs::db::basic_value<wchar_t>>>::value,
+              "");
+static_assert(!uxs::db::detail::is_object_node_initializer<char, std::allocator<char>,
+                                                           std::pair<std::wstring_view, uxs::db::value>>::value,
+              "");
+static_assert(!uxs::db::detail::is_object_node_initializer<char, int, int>::value, "");
 
 static_assert(std::is_same<decltype(uxs::db::detail::get<0>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&>())),
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&>())),
                            std::string_view>::value,
               "");
 static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&>())),
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&>())),
                            uxs::db::value&>::value,
               "");
 static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<const uxs::db::detail::object_item<char, std::allocator<char>>&>())),
+                               std::declval<const uxs::db::detail::object_node<char, std::allocator<char>>&>())),
                            const uxs::db::value&>::value,
               "");
 static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&&>())),
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&&>())),
                            uxs::db::value&&>::value,
               "");
 static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<const uxs::db::detail::object_item<char, std::allocator<char>>&&>())),
+                               std::declval<const uxs::db::detail::object_node<char, std::allocator<char>>&&>())),
                            const uxs::db::value&>::value,
               "");
 
