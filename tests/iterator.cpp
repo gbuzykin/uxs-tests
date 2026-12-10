@@ -76,38 +76,59 @@ int test_iterator_1() {
     std::list<int> l1{1, 5, 11};
     std::list<double> l2{1.5, 5.5, 7., 13.};
 
-    size_t c = 0;
-    int s1 = 0;
-    double s2 = 0;
-    for (const auto& item : est::zip(l2)) {
-        static_assert(std::is_same<decltype(std::get<0>(item)), double&>::value, "");
-        s2 += std::get<0>(item), ++c;
+    {
+        size_t c = 0;
+        double s2 = 0;
+        for (const auto& item : est::zip(l2)) {
+            static_assert(std::is_same<decltype(std::get<0>(item)), double&>::value, "");
+            s2 += std::get<0>(item);
+            ++c;
+        }
+        VERIFY(c == 4 && s2 == 27.);
     }
-    VERIFY(c == 4 && s2 == 27.);
 
-    c = 0, s1 = 0, s2 = 0;
-    for (const auto& item : est::zip(l1, est::make_range(l2.begin(), std::prev(l2.end())))) {
-        static_assert(std::is_same<decltype(std::get<0>(item)), int&>::value, "");
-        static_assert(std::is_same<decltype(std::get<1>(item)), double&>::value, "");
-        s1 += std::get<0>(item), s2 += std::get<1>(item), ++c;
+    {
+        size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        for (const auto& item : est::zip(l1, est::make_range(l2.begin(), std::prev(l2.end())))) {
+            static_assert(std::is_same<decltype(std::get<0>(item)), int&>::value, "");
+            static_assert(std::is_same<decltype(std::get<1>(item)), double&>::value, "");
+            s1 += std::get<0>(item);
+            s2 += std::get<1>(item);
+            ++c;
+        }
+        VERIFY(c == 3 && s1 == 17 && s2 == 14.);
     }
-    VERIFY(c == 3 && s1 == 17 && s2 == 14.);
 
-    c = 0, s1 = 0, s2 = 0;
-    for (const auto& item : est::zip(est::make_range(l2.begin(), std::prev(l2.end())), l1)) {
-        static_assert(std::is_same<decltype(std::get<1>(item)), int&>::value, "");
-        static_assert(std::is_same<decltype(std::get<0>(item)), double&>::value, "");
-        s2 += std::get<0>(item), s1 += std::get<1>(item), ++c;
+    {
+        size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        for (const auto& item : est::zip(est::make_range(l2.begin(), std::prev(l2.end())), l1)) {
+            static_assert(std::is_same<decltype(std::get<1>(item)), int&>::value, "");
+            static_assert(std::is_same<decltype(std::get<0>(item)), double&>::value, "");
+            s2 += std::get<0>(item);
+            s1 += std::get<1>(item);
+            ++c;
+        }
+        VERIFY(c == 3 && s1 == 17 && s2 == 14.);
     }
-    VERIFY(c == 3 && s1 == 17 && s2 == 14.);
 
-    c = 0, s1 = 0, s2 = 0;
-    for (const auto& item : est::make_reverse_range(est::zip(l1, est::make_range(std::next(l2.begin()), l2.end())))) {
-        static_assert(std::is_same<decltype(std::get<0>(item)), int&>::value, "");
-        static_assert(std::is_same<decltype(std::get<1>(item)), double&>::value, "");
-        s1 += std::get<0>(item), s2 += std::get<1>(item), ++c;
+    {
+        size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        for (const auto& item :
+             est::make_reverse_range(est::zip(l1, est::make_range(std::next(l2.begin()), l2.end())))) {
+            static_assert(std::is_same<decltype(std::get<0>(item)), int&>::value, "");
+            static_assert(std::is_same<decltype(std::get<1>(item)), double&>::value, "");
+            s1 += std::get<0>(item);
+            s2 += std::get<1>(item);
+            ++c;
+        }
+        VERIFY(c == 3 && s1 == 17 && s2 == 25.5);
     }
-    VERIFY(c == 3 && s1 == 17 && s2 == 25.5);
 
     auto r = est::zip(l1, l2);
     VERIFY(std::distance(r.begin(), r.end()) == 3);

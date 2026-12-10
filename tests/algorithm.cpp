@@ -249,25 +249,50 @@ int test_for_loop_0() {
     std::vector<int> v1{2, 5, 8, 22, 9, 5};
     std::vector<double> v2{4., 8.5, 9.5, 2., 7., 2.5};
 
-    size_t c = 0;
-    int s1 = 0;
-    double s2 = 0;
-    VERIFY(uxs::loop_for(v1, [&](const int& v1) { s1 += v1, ++c; }) == v1.end());
-    VERIFY(c == 6 && s1 == 51);
+    {
+        size_t c = 0;
+        int s1 = 0;
+        auto result = uxs::loop_for(v1, [&](const int& v1) {
+            s1 += v1;
+            ++c;
+        });
+        VERIFY(result == v1.end());
+        VERIFY(c == 6 && s1 == 51);
+    }
 
-    c = 0, s1 = 0, s2 = 0;
-    VERIFY(uxs::loop_for(v1, [&](const int& v1, const double& v2) { s1 += v1, s2 += v2, ++c; }, v2.begin()) == v1.end());
-    VERIFY(c == 6 && s1 == 51 && s2 == 33.5);
+    {
+        size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        auto result = uxs::loop_for(
+            v1,
+            [&](const int& v1, const double& v2) {
+                s1 += v1;
+                s2 += v2;
+                ++c;
+            },
+            v2.begin());
+        VERIFY(result == v1.end());
+        VERIFY(c == 6 && s1 == 51 && s2 == 33.5);
+    }
 
-    c = 0, s1 = 0, s2 = 0;
-    VERIFY(uxs::loop_for(
-               v1,
-               [&](const int& v1, const double& v2) {
-                   s1 += v1, s2 += v2, ++c;
-                   return v1 != 22;
-               },
-               v2.begin()) == v1.begin() + 3);
-    VERIFY(c == 4 && s1 == 37 && s2 == 24.);
+    {
+        size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        auto result = uxs::loop_for(
+            v1,
+            [&](const int& v1, const double& v2) {
+                s1 += v1;
+                s2 += v2;
+                ++c;
+                return v1 != 22;
+            },
+            v2.begin());
+        VERIFY(result == v1.begin() + 3);
+        VERIFY(c == 4 && s1 == 37 && s2 == 24.);
+    }
+
     return 0;
 }
 

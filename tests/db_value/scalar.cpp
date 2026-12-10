@@ -901,7 +901,7 @@ int test_string_value_string() {
         uxs::db::value v("");
         VERIFY(v.type() == uxs::db::dtype::string);
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "hello";
         VERIFY(v.as_string_view() == "hello");
     }
@@ -909,7 +909,7 @@ int test_string_value_string() {
         uxs::db::value v("");
         VERIFY(v.type() == uxs::db::dtype::string);
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("hello");
         VERIFY(v.as_string_view() == "hello");
     }
@@ -917,7 +917,7 @@ int test_string_value_string() {
         uxs::db::value v(123);
         VERIFY(v.type() == uxs::db::dtype::integer);
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "hello";
         VERIFY(v.as_string_view() == "hello");
     }
@@ -925,7 +925,7 @@ int test_string_value_string() {
         uxs::db::value v(123);
         VERIFY(v.type() == uxs::db::dtype::integer);
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("hello");
         VERIFY(v.as_string_view() == "hello");
     }
@@ -963,7 +963,7 @@ int test_string_value_string() {
         v = "HE";
         VERIFY(v.as_string_view() == "HE");
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "ME";
         VERIFY(v.as_string_view() == "ME");
         v = "HELLO-MORE-MORE-MORE-MORE-MORE-MORE-MORE";
@@ -981,7 +981,7 @@ int test_string_value_string() {
         v = uxs::db::value("HE");
         VERIFY(v.as_string_view() == "HE");
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("ME");
         VERIFY(v.as_string_view() == "ME");
         v = uxs::db::value("HELLO-MORE-MORE-MORE-MORE-MORE-MORE-MORE");
@@ -1009,7 +1009,7 @@ int test_string_value_string() {
         VERIFY(v.as_string_view() == "hello-hello-hello-hello-hello-hello");
         VERIFY(v.as_c_string() == std::string_view{"hello-hello-hello-hello-hello-hello"});
         v.clear();
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {
@@ -1024,12 +1024,12 @@ int test_string_value_string() {
     }
     {
         uxs::db::value v("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {
         uxs::db::value v(uxs::db::string_tag);
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {

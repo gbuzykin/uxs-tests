@@ -89,9 +89,9 @@ struct T_ThrowingMove : T {
         return *this;
     }
 
-    T& operator=(const int&) = delete;
-    T& operator=(int&&) = delete;
-    T& operator=(int) = delete;
+    T_ThrowingMove& operator=(const int&) = delete;  // NOLINT(bugprone-derived-method-shadowing-base-method)
+    T_ThrowingMove& operator=(int&&) = delete;       // NOLINT(bugprone-derived-method-shadowing-base-method)
+    T_ThrowingMove& operator=(int) = delete;         // NOLINT(bugprone-derived-method-shadowing-base-method)
 };
 
 static_assert(std::is_default_constructible<T>::value, "");

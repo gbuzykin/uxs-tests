@@ -31,7 +31,8 @@ std::vector<std::string> util::enum_files_in_directory(const std::string& path, 
     dirent* en = nullptr;
     DIR* dr = ::opendir((path + ".").c_str());  // open all directory
     if (dr) {
-        while ((en = ::readdir(dr)) != nullptr) {
+        en = ::readdir(dr);
+        while (en) {
             std::string_view name = en->d_name;
             if (name.size() >= ext.size() && name.substr(name.size() - ext.size()) == ext) {
                 file_names.emplace_back(path + std::string(name));

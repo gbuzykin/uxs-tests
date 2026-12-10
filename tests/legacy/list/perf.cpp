@@ -62,7 +62,8 @@ int perf(int n_secs) {
         }
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));

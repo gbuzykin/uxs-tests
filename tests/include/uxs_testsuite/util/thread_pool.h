@@ -98,10 +98,7 @@ class thread_pool_base {
     }
 
     static void run(thread_pool_base& thread_pool_base) {
-        while (auto* item = thread_pool_base.extract()) {
-            if (!item) { break; }  // terminate
-            static_cast<ThreadPool&>(thread_pool_base).work(*item);
-        }
+        while (auto* item = thread_pool_base.extract()) { static_cast<ThreadPool&>(thread_pool_base).work(*item); }
     }
 };
 
@@ -118,7 +115,7 @@ class promise_base {
     void set_autodelete() noexcept { autodelete_ = true; }
     void ref() noexcept { ++ref_count_; }
     void unref() noexcept {
-        if (!--ref_count_) { delete this; }
+        if (--ref_count_ == 0) { delete this; }
     }
 
     void signal() {
@@ -355,7 +352,10 @@ class work_item : public detail::work_item_base, public promise<return_type_t<Fu
     void set_autodelete() { promise<return_type_t<Func, Args...>>::set_autodelete(); }
 
  private:
-    Func fn_;
+    using func_t =
+        std::conditional_t<std::is_pointer<std::remove_cvref_t<Func>>::value, std::remove_cvref_t<Func>, Func>;
+
+    func_t fn_;
     std::tuple<Args...> args_;
 
     void run() override { run_dispatch(std::index_sequence_for<Args...>(), std::is_same<return_type, void>()); }

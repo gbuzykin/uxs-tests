@@ -202,7 +202,7 @@ namespace {
 template<typename CharT>
 bool str_equal(const CharT* lhs, std::string_view rhs) {
     size_t len = 0;
-    for (const CharT* p = lhs; *p; ++p, ++len) {}
+    for (const CharT* p = lhs; *p != '\0'; ++p, ++len) {}
     return len == rhs.size() && std::equal(rhs.begin(), rhs.end(), lhs);
 }
 
@@ -1419,7 +1419,7 @@ int perf_format_to_string(const Func& fn, int n_secs) {
     for (int i = 0; i < loop_count; ++i) {
         len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), i % estimate_loop_count));
     }
-    return len ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
 }
 
 ADD_TEST_CASE("2-perf", "format string", ([]() {

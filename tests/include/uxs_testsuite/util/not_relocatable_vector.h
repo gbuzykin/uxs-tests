@@ -46,9 +46,10 @@ class not_relocatable_vector : protected std::allocator_traits<Alloc>::template 
 
     explicit not_relocatable_vector(size_type capacity, const allocator_type& alloc = allocator_type())
         : alloc_type(alloc) {
-        if (!capacity) { return; }
+        if (capacity == 0) { return; }
         if (capacity > alloc_traits::max_size(*this)) { throw std::length_error("too much to reserve"); }
-        v_.begin = v_.end = alloc_traits::allocate(*this, capacity);
+        v_.begin = alloc_traits::allocate(*this, capacity);
+        v_.end = v_.begin;
         v_.boundary = v_.begin + capacity;
     }
 
@@ -148,12 +149,16 @@ class not_relocatable_vector : protected std::allocator_traits<Alloc>::template 
 
  private:
     struct vector_ptrs_t {
-        vector_ptrs_t() = default;
-        vector_ptrs_t(pointer p1, pointer p2, pointer p3) : begin(p1), end(p2), boundary(p3) {}
-        void nullify() { begin = end = boundary = nullptr; }
         pointer begin{nullptr};
         pointer end{nullptr};
         pointer boundary{nullptr};
+        vector_ptrs_t() = default;
+        vector_ptrs_t(pointer p1, pointer p2, pointer p3) : begin(p1), end(p2), boundary(p3) {}
+        void nullify() {
+            begin = nullptr;
+            end = nullptr;
+            boundary = nullptr;
+        }
     };
 
     vector_ptrs_t v_;

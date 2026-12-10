@@ -91,7 +91,8 @@ int test_cli_2() {
         const char* cmd[] = {"finder", "make", "in1", "in2", "-p", "in3", "-dict", "dict"};
 
         input.clear();
-        dict = "", progr = false;
+        dict = "";
+        progr = false;
 
         auto result = cli->parse(sizeof(cmd) / sizeof(cmd[0]), cmd);
 
@@ -106,7 +107,9 @@ int test_cli_2() {
         const char* cmd[] = {"finder", "find", "in1", "--output", "output", "-split", "-dict", "dict"};
 
         input.clear();
-        dict = "", out = "", split = false;
+        dict = "";
+        out = "";
+        split = false;
 
         auto result = cli->parse(sizeof(cmd) / sizeof(cmd[0]), cmd);
 
@@ -122,7 +125,9 @@ int test_cli_2() {
         const char* cmd[] = {"finder", "find", "in1", "--output", "output", "-nosplit", "-dict", "dict"};
 
         input.clear();
-        dict = "", out = "", split = true;
+        dict = "";
+        out = "";
+        split = true;
 
         auto result = cli->parse(sizeof(cmd) / sizeof(cmd[0]), cmd);
 

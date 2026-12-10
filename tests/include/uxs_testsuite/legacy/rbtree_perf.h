@@ -28,7 +28,8 @@ int perf_insert(int n_secs) {
         for (int val : v) { s.emplace(val); }
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
@@ -56,14 +57,15 @@ int perf_forward(int n_secs) {
         for (auto it = s.begin(); it != s.end(); ++it) { result += static_cast<int>(*it); }
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
             start = start1;
         }
     }
-    return result ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
 }
 
 template<typename SetType>
@@ -84,14 +86,15 @@ int perf_backward(int n_secs) {
         for (auto it = s.rbegin(); it != s.rend(); ++it) { result += static_cast<int>(*it); }
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
             start = start1;
         }
     }
-    return result ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
 }
 
 template<typename SetType>
@@ -126,7 +129,8 @@ int perf_find(int n_secs) {
         }
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
@@ -134,7 +138,7 @@ int perf_find(int n_secs) {
         }
     }
 
-    return result ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
 }
 
 template<typename SetType>
@@ -183,7 +187,8 @@ int perf_integral(int n_secs) {
 
         ++n_loop;
         if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false, n_loop = 0;
+            is_estimating = false;
+            n_loop = 0;
             auto start1 = curr_clock_t::now();
             loop_count = static_cast<int>(
                 std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
@@ -191,7 +196,7 @@ int perf_integral(int n_secs) {
         }
     }
 
-    return result ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
 }
 
 }  // namespace uxs_testsuite

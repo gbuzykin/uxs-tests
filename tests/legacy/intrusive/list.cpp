@@ -305,12 +305,12 @@ int test_list_3() {
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
-    VERIFY(!p1->member_hook_with_unique_ptr_.ptr.get());
+    VERIFY(p1->member_hook_with_unique_ptr_.ptr.get() == nullptr);
 
     auto p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
-    VERIFY(!p2->member_hook_with_unique_ptr_.ptr.get());
+    VERIFY(p2->member_hook_with_unique_ptr_.ptr.get() == nullptr);
 
     VERIFY(Integer0::counter == 7);
 

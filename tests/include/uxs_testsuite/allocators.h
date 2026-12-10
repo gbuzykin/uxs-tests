@@ -35,6 +35,7 @@ class test_allocator {
         if (alloc_stats_) { ++alloc_stats_->ref_count; }
     }
     test_allocator& operator=(const test_allocator& other) noexcept {
+        if (this == &other) { return *this; }
         if (alloc_stats_ != other.alloc_stats_) { reset(other.alloc_stats_); }
         return *this;
     }
@@ -45,6 +46,7 @@ class test_allocator {
     }
     template<typename Ty2>
     test_allocator& operator=(const test_allocator<Ty2>& other) noexcept {
+        if (this == &other) { return *this; }
         if (alloc_stats_ != other.alloc_stats_) { reset(other.alloc_stats_); }
         return *this;
     }
@@ -52,7 +54,8 @@ class test_allocator {
     test_allocator select_on_container_copy_construction() const noexcept { return *this; }
 
     Ty* allocate(size_t sz) {
-        alloc_stats_->alloc_count += sz, alloc_stats_->alloc_detected += sz;
+        alloc_stats_->alloc_count += sz;
+        alloc_stats_->alloc_detected += sz;
         Ty* p = std::allocator<Ty>().allocate(sz);
         alloc_stats_->ptrs.emplace(p, sz);
         return p;
@@ -85,7 +88,7 @@ class test_allocator {
 
     void reset(alloc_stats_t* stats) {
         if (stats) { ++stats->ref_count; }
-        if (alloc_stats_ && !--alloc_stats_->ref_count) {
+        if (alloc_stats_ && --alloc_stats_->ref_count == 0) {
             assert(alloc_stats_->ptrs.empty());
             delete alloc_stats_;
         }

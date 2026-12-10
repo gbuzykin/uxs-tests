@@ -1552,7 +1552,8 @@ void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::n
             }
 
             if (flags == uxs::fmt_flags::none) {
-                ctx.val1 = 0, ctx.val2 = 0;
+                ctx.val1 = 0;
+                ctx.val2 = 0;
                 if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                     return 2;
                 }
@@ -1735,7 +1736,10 @@ void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
                         n_digs = ctx.prec;
                         if (n_digs > 1) {
                             auto p = s_pos.begin() + 2;
-                            while (p != s_pos.end() && *p == '0') { ++p, --n_digs; }
+                            while (p != s_pos.end() && *p == '0') {
+                                ++p;
+                                --n_digs;
+                            }
                         }
                     } else if (std::find(s_pos.begin(), s_pos.end(), '.') != s_pos.end()) {
                         --n_digs;
@@ -1755,7 +1759,8 @@ void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
                             ctx.s_buf_ref.data());
 #endif
 
-                    ctx.val1 = 0, ctx.val2 = 0;
+                    ctx.val1 = 0;
+                    ctx.val2 = 0;
                     if (uxs::from_string_v(ctx.s, ctx.val1) !=
                         uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                         return 2;
@@ -1915,7 +1920,8 @@ void bruteforce_fp_sci(int iter_count, bool general) {
                         ctx.s_buf_ref.data());
 #endif
 
-                ctx.val1 = 0, ctx.val2 = 0;
+                ctx.val1 = 0;
+                ctx.val2 = 0;
                 if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                     return 2;
                 }
@@ -2184,7 +2190,8 @@ void bruteforce_fp_roundtrip(int iter_count) {
             ctx.s = std::string_view(ctx.s_buf.data(), uxs::to_chars(ctx.s_buf.data(), ctx.val) - ctx.s_buf.data());
             ctx.s_buf[ctx.s.size()] = '\0';
 
-            ctx.val1 = 0, ctx.val2 = 0;
+            ctx.val1 = 0;
+            ctx.val2 = 0;
             if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                 return 2;
             }
@@ -2327,7 +2334,8 @@ void bruteforce_fp_big_prec(int iter_count) {
                 fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:.{}g}"), ctx.val, ctx.prec) - ctx.s_buf_ref.data());
 #endif
 
-            ctx.val1 = 0, ctx.val2 = 0;
+            ctx.val1 = 0;
+            ctx.val2 = 0;
             if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                 return 2;
             }
@@ -2459,16 +2467,17 @@ int perf_int64_to_string(const Func& fn, int n_secs) {
     do {
         for (int64_t val : v) { len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val)); }
         const auto start = curr_clock_t::now();
-        ++subloops_count, duration = as_ns_duration(start - start0);
+        ++subloops_count;
+        duration = as_ns_duration(start - start0);
     } while (duration < 100000000);
     const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
     const auto start = curr_clock_t::now();
     for (int i = 0; i < loop_count; ++i) {
         for (int64_t val : v) { len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val)); }
     }
-    return len ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                  (loop_count * perf_data_set_size)) :
-                 0;
+    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
+                                       (loop_count * perf_data_set_size)) :
+                      0;
 }
 
 ADD_TEST_CASE("2-perf", "int64_t -> string", ([]() { return perf_int64_to_string(uxs_to_chars_int64, perf_N_secs); }));
@@ -2511,7 +2520,8 @@ int perf_string_to_int64(const Func& fn, int n_secs) {
             len = std::max<size_t>(len, fn(s, val));
         }
         const auto start = curr_clock_t::now();
-        ++subloops_count, duration = as_ns_duration(start - start0);
+        ++subloops_count;
+        duration = as_ns_duration(start - start0);
     } while (duration < 100000000);
     const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
     const auto start = curr_clock_t::now();
@@ -2521,9 +2531,9 @@ int perf_string_to_int64(const Func& fn, int n_secs) {
             len = std::max<size_t>(len, fn(s, val));
         }
     }
-    return len ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                  (loop_count * perf_data_set_size)) :
-                 0;
+    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
+                                       (loop_count * perf_data_set_size)) :
+                      0;
 }
 
 ADD_TEST_CASE("2-perf", "string -> int64_t", ([]() { return perf_string_to_int64(uxs_from_chars_int64, perf_N_secs); }));
@@ -2549,8 +2559,9 @@ int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
     std::vector<double> v;
     v.resize(perf_data_set_size);
     for (double& val : v) {
+        sign ^= 1;
         val = bit_cast<double>(mantissa_distr(generator) | (static_cast<uint64_t>(pow_distr(generator)) << 52) |
-                               ((sign ^= 1) << 63));
+                               (sign << 63));
         const size_t len = fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...);
         VERIFY(uxs::from_string<double>(std::string_view{buf.data(), len}) == val);
     }
@@ -2564,7 +2575,8 @@ int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
             len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...));
         }
         const auto start = curr_clock_t::now();
-        ++subloops_count, duration = as_ns_duration(start - start0);
+        ++subloops_count;
+        duration = as_ns_duration(start - start0);
     } while (duration < 100000000);
     const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
     const auto start = curr_clock_t::now();
@@ -2573,9 +2585,9 @@ int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
             len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...));
         }
     }
-    return len ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                  (loop_count * perf_data_set_size)) :
-                 0;
+    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
+                                       (loop_count * perf_data_set_size)) :
+                      0;
 }
 
 ADD_TEST_CASE("2-perf", "double -> string (optimal)",
@@ -2703,8 +2715,9 @@ int perf_string_to_double(const Func& fn, int n_secs) {
     std::vector<std::string> v;
     v.resize(perf_data_set_size);
     for (auto& s : v) {
+        sign ^= 1;
         s = uxs::to_string(bit_cast<double>(mantissa_distr(generator) |
-                                            (static_cast<uint64_t>(pow_distr(generator)) << 52) | ((sign ^= 1) << 63)));
+                                            (static_cast<uint64_t>(pow_distr(generator)) << 52) | (sign << 63)));
     }
 
     size_t len = 0;
@@ -2717,7 +2730,8 @@ int perf_string_to_double(const Func& fn, int n_secs) {
             len = std::max<size_t>(len, fn(s, val));
         }
         const auto start = curr_clock_t::now();
-        ++subloops_count, duration = as_ns_duration(start - start0);
+        ++subloops_count;
+        duration = as_ns_duration(start - start0);
     } while (duration < 100000000);
     const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
     const auto start = curr_clock_t::now();
@@ -2727,9 +2741,9 @@ int perf_string_to_double(const Func& fn, int n_secs) {
             len = std::max<size_t>(len, fn(s, val));
         }
     }
-    return len ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                  (loop_count * perf_data_set_size)) :
-                 0;
+    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
+                                       (loop_count * perf_data_set_size)) :
+                      0;
 }
 
 ADD_TEST_CASE("2-perf", "string -> double",

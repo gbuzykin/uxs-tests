@@ -61,7 +61,8 @@ class memdev : public uxs::iodevice {
         if (pos_ + sz > top_) { data_.resize(to_word_count(pos_ + sz)); }
         std::copy_n(static_cast<const uint8_t*>(data), sz, reinterpret_cast<uint8_t*>(data_.data()) + pos_);
         n_written = sz;
-        pos_ += n_written, top_ = std::max(top_, pos_);
+        pos_ += n_written;
+        top_ = std::max(top_, pos_);
         return 0;
     }
 
@@ -278,7 +279,8 @@ int test_iobuf_dev_sequential(Args&&... args) {
         do {
             VERIFY(ifile.tell() == static_cast<typename uxs::basic_iobuf<CharT>::pos_type>(in_ss_ref.tellg()));
             VERIFY(*in == *in_ref);
-            ++in, ++in_ref;
+            ++in;
+            ++in_ref;
         } while (in != in_end);
         VERIFY(ifile.peek() == uxs::basic_iobuf<CharT>::traits_type::eof());
         VERIFY(in_ss_ref.peek() == std::basic_istringstream<CharT>::traits_type::eof());
@@ -325,7 +327,8 @@ int test_iobuf_str_sequential() {
         do {
             VERIFY(ifile.tell() == static_cast<typename uxs::basic_iobuf<CharT>::pos_type>(in_ss_ref.tellg()));
             VERIFY(*in == *in_ref);
-            ++in, ++in_ref;
+            ++in;
+            ++in_ref;
         } while (in != in_end);
         VERIFY(ifile.peek() == uxs::basic_iobuf<CharT>::traits_type::eof());
         VERIFY(in_ss_ref.peek() == std::basic_istringstream<CharT>::traits_type::eof());
@@ -778,7 +781,7 @@ int test_iobuf_zlib() {
             ofile.reserve();
             if (ifile.read(ofile.curr(), ofile.avail(), n_read) < 0) { return -1; }
             ofile.advance(n_read);
-        } while (n_read);
+        } while (n_read != 0);
     }
 
     {
@@ -821,7 +824,7 @@ int test_iobuf_zlib_buf(Args&&... args) {
             ofile.reserve();
             if (ifile.read(ofile.curr(), ofile.avail(), n_read) < 0) { return -1; }
             ofile.advance(n_read);
-        } while (n_read);
+        } while (n_read != 0);
     }
 
     middev.seek(0, uxs::seekdir::beg);

@@ -25,13 +25,13 @@ using namespace uxs_testsuite;
 
 /*static*/ const TestCase* TestCase::first_avail = nullptr;
 
-std::vector<std::string> g_include_test_category;
-std::vector<std::string> g_exclude_test_category = {};
+std::vector<std::string_view> g_include_test_category;
+std::vector<std::string_view> g_exclude_test_category = {};
 
-std::vector<std::string> g_include_test_group;
-std::vector<std::string> g_exclude_test_group;
+std::vector<std::string_view> g_include_test_group;
+std::vector<std::string_view> g_exclude_test_group;
 
-const std::vector<std::pair<std::string, std::string>> g_category_title = {
+const std::vector<std::pair<std::string_view, std::string_view>> g_category_title = {
     {"", "Sanity Tests"},
     {"bruteforce", "Bruteforce Tests"},
     {"perf", "Performance Tests (ns/iter)"},
@@ -95,7 +95,7 @@ int dump_and_destroy_global_pool() {
 }
 
 void organize_test_cases() {
-    auto is_matched = [](std::string_view name, const std::vector<std::string>& tbl) {
+    auto is_matched = [](std::string_view name, const std::vector<std::string_view>& tbl) {
         for (const auto& sub : tbl) {
             if (name.find(sub) != std::string_view::npos) { return true; }
         }
@@ -198,7 +198,7 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
         if (*it == '<') {
             column_tag.reserve(32);
             while (++it != name.end() && *it != '>') { column_tag.push_back(*it); }
-            while (++it != name.end() && std::isspace(static_cast<unsigned char>(*it))) {}
+            while (++it != name.end() && uxs::is_space{}(*it)) {}
         }
 
         const std::string n_test_str = uxs::format("-- {} ... {}/{}", title, n, test_count);
