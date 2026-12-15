@@ -3,6 +3,7 @@
 #include "types.h"
 
 #include <uxs/memory.h>
+#include <uxs/raw_ptr.h>
 
 #include <cassert>
 #include <cstddef>
@@ -29,7 +30,7 @@ class test_allocator {
     using is_always_equal = std::false_type;
 
     test_allocator() : alloc_stats_(new alloc_stats_t) {}
-    ~test_allocator() { reset(nullptr); }
+    ~test_allocator() { reset(); }
 
     test_allocator(const test_allocator& other) noexcept : alloc_stats_(other.alloc_stats_) {
         if (alloc_stats_) { ++alloc_stats_->ref_count; }
@@ -84,13 +85,13 @@ class test_allocator {
     template<typename>
     friend class test_allocator;
 
-    alloc_stats_t* alloc_stats_;
+    uxs::raw_ptr<alloc_stats_t> alloc_stats_;
 
-    void reset(alloc_stats_t* stats) {
+    void reset(uxs::raw_ptr<alloc_stats_t> stats = {}) {
         if (stats) { ++stats->ref_count; }
         if (alloc_stats_ && --alloc_stats_->ref_count == 0) {
             assert(alloc_stats_->ptrs.empty());
-            delete alloc_stats_;
+            delete alloc_stats_.get();
         }
         alloc_stats_ = stats;
     }

@@ -144,7 +144,8 @@ class not_relocatable_vector : protected std::allocator_traits<Alloc>::template 
 
     void pop_back() {
         assert(v_.begin != v_.end);
-        alloc_traits::destroy(*this, std::addressof(*(--v_.end)));
+        --v_.end;
+        alloc_traits::destroy(*this, std::addressof(*v_.end));
     }
 
  private:

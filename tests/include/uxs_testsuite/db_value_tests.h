@@ -49,7 +49,7 @@ bool array_check(const uxs::db::value& v, size_t sz, InputIt src) {
     if (v.type() != uxs::db::dtype::array || v.size() != sz) { return false; }
     auto r = v.as_array();
     if (std::distance(r.begin(), r.end()) != static_cast<ptrdiff_t>(sz)) { return false; }
-    for (auto it = r.begin(); it != r.end(); ++src, ++it) {
+    for (auto it = r.begin(); it != r.end(); (void)++it, ++src) {
         if (!(*it == *src)) { return false; }
     }
     return true;

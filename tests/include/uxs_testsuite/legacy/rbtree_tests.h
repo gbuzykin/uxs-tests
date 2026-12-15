@@ -31,11 +31,12 @@ bool rbtree_check(const uxs::detail::rbtree_base<NodeTy, Alloc, Comp>& t, size_t
     if (t.end() != t.cend()) { return false; }
     if (!t.empty() && !rbtree_check_balance(t.end().node()->left, black)) { return false; }
     if (std::distance(t.begin(), t.end()) != static_cast<ptrdiff_t>(sz)) { return false; }
-    for (auto it = t.begin(); it != t.end(); ++it) {
-        if (!(*it == *src++)) { return false; }
+    for (auto it = t.begin(); it != t.end(); (void)++it, ++src) {
+        if (!(*it == *src)) { return false; }
     }
     for (auto it = t.rbegin(); it != t.rend(); ++it) {
-        if (!(*it == *(--src))) { return false; }
+        --src;
+        if (!(*it == *src)) { return false; }
     }
     return true;
 }

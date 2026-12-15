@@ -105,7 +105,7 @@ class memdev : public uxs::iodevice {
         return pos_;
     }
 
-    int apply_ctrlesc(est::span<const uint8_t> v) override {
+    int apply_ctrl_esc(est::span<const uint8_t> v) override {
         if (is_wide_) {
             uxs::wdynbuffer buf;
             buf += L"\033[";
@@ -182,8 +182,9 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
 
     {
         uxs::basic_iflatbuf<CharT> ifile(str);
-        uxs::basic_devbuf<CharT> middle(middev, uxs::iomode::out | uxs::iomode::cr_lf |
-                                                    (use_z_compression ? uxs::iomode::z_compr : uxs::iomode::ctrl_esc));
+        uxs::basic_devbuf<CharT> middle(
+            middev, uxs::iomode::out | uxs::iomode::cr_lf |
+                        (use_z_compression ? uxs::iomode::z_compression : uxs::iomode::parse_ctrl_esc));
 
         uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
         uxs::basic_obuf_iterator<CharT> out(middle);
@@ -193,7 +194,7 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
     if (use_z_compression) {
         uxs::basic_oflatbuf<CharT> ss2;
         memdev idev(middev);
-        uxs::basic_devbuf<CharT> ifile(idev, uxs::iomode::in | uxs::iomode::z_compr);
+        uxs::basic_devbuf<CharT> ifile(idev, uxs::iomode::in | uxs::iomode::z_compression);
         uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
         uxs::basic_obuf_iterator<CharT> out(ss2);
         std::copy(in, in_end, out);
@@ -212,7 +213,7 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
     {
         memdev idev(middev);
         uxs::basic_devbuf<CharT> ifile(idev, uxs::iomode::in | uxs::iomode::cr_lf |
-                                                 (use_z_compression ? uxs::iomode::z_compr : uxs::iomode::none));
+                                                 (use_z_compression ? uxs::iomode::z_compression : uxs::iomode::none));
 
         uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
         uxs::basic_obuf_iterator<CharT> out(ss2);
@@ -817,7 +818,7 @@ int test_iobuf_zlib_buf(Args&&... args) {
 
     {
         uxs::sysfile ifile((g_testdata_path + "zlib/test.bin").c_str(), "r");
-        uxs::bdevbuf ofile(middev, uxs::iomode::out | uxs::iomode::z_compr);
+        uxs::bdevbuf ofile(middev, uxs::iomode::out | uxs::iomode::z_compression);
         VERIFY(ifile && ofile);
         size_t n_read = 0;
         do {
@@ -830,7 +831,7 @@ int test_iobuf_zlib_buf(Args&&... args) {
     middev.seek(0, uxs::seekdir::beg);
 
     {
-        uxs::bdevbuf ifile(middev, uxs::iomode::in | uxs::iomode::z_compr);
+        uxs::bdevbuf ifile(middev, uxs::iomode::in | uxs::iomode::z_compression);
         uxs::sysfile ofile((g_testdata_path + "zlib/test-2.bin").c_str(), "w");
         VERIFY(ifile && ofile);
         size_t n_written = 0;

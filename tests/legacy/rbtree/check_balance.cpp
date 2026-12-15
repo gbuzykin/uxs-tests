@@ -7,7 +7,7 @@ bool uxs_testsuite::rbtree_check_balance(uxs::rbtree_node_t* node, int& black, i
     }
     if (node->color == uxs::rbtree_node_t::color_t::black) { ++cur_black; }
 
-    if (node->left) {
+    if (node->left != nullptr) {
         if (!rbtree_check_balance(node->left, black, cur_black, node->color)) { return false; }
     } else if (black > 0) {
         if (cur_black != black) { return false; }
@@ -15,7 +15,7 @@ bool uxs_testsuite::rbtree_check_balance(uxs::rbtree_node_t* node, int& black, i
         black = cur_black;
     }
 
-    if (node->right) {
+    if (node->right != nullptr) {
         if (!rbtree_check_balance(node->right, black, cur_black, node->color)) { return false; }
     } else if (black > 0) {
         if (cur_black != black) { return false; }

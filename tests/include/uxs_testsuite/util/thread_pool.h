@@ -2,6 +2,7 @@
 
 #include <uxs/dllist.h>
 #include <uxs/optional.h>
+#include <uxs/raw_ptr.h>
 
 #include <atomic>
 #include <chrono>
@@ -98,7 +99,9 @@ class thread_pool_base {
     }
 
     static void run(thread_pool_base& thread_pool_base) {
-        while (auto* item = thread_pool_base.extract()) { static_cast<ThreadPool&>(thread_pool_base).work(*item); }
+        while (uxs::raw_ptr<WorkListNodeTy> item{thread_pool_base.extract()}) {
+            static_cast<ThreadPool&>(thread_pool_base).work(*item);
+        }
     }
 };
 
@@ -230,7 +233,7 @@ class future {
 
  private:
     friend class promise<Ty>;
-    promise<Ty>* ref_ = nullptr;
+    uxs::raw_ptr<promise<Ty>> ref_{};
     explicit future(promise<Ty>* p) : ref_(p) { p->ref(); }
 
     [[noreturn]] void invalid_future_error() { throw std::logic_error("invalid future"); }
@@ -349,13 +352,10 @@ class work_item : public detail::work_item_base, public promise<return_type_t<Fu
     template<typename Fn_, typename... Args_>
     explicit work_item(Fn_&& fn, Args_&&... args) : fn_(std::forward<Fn_>(fn)), args_(std::forward<Args_>(args)...) {}
 
-    void set_autodelete() { promise<return_type_t<Func, Args...>>::set_autodelete(); }
+    void set_autodelete() { promise<return_type>::set_autodelete(); }
 
  private:
-    using func_t =
-        std::conditional_t<std::is_pointer<std::remove_cvref_t<Func>>::value, std::remove_cvref_t<Func>, Func>;
-
-    func_t fn_;
+    Func fn_;
     std::tuple<Args...> args_;
 
     void run() override { run_dispatch(std::index_sequence_for<Args...>(), std::is_same<return_type, void>()); }
@@ -381,7 +381,7 @@ work_item<Func, Args...> make_work_item(Func&& fn, Args&&... args) {
 }
 
 template<typename Func, typename... Args>
-future<return_type_t<Func, Args...>> async(thread_pool& pool, Func&& fn, Args&&... args) {
+future<typename work_item<Func, Args...>::return_type> async(thread_pool& pool, Func&& fn, Args&&... args) {
     auto* item = ::new work_item_t<Func, Args...>(std::forward<Func>(fn), std::forward<Args>(args)...);
     auto future = item->get_future();
     item->set_autodelete();

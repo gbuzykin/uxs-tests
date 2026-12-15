@@ -93,7 +93,8 @@ bool check_string_list(const Ty& v, std::initializer_list<std::string_view> tst)
     if (v.size() != tst.size()) { return false; }
     auto it = tst.begin();
     for (const auto& el : v) {
-        if (!(el == *it++)) { return false; }
+        if (!(el == *it)) { return false; }
+        ++it;
     }
     return true;
 }

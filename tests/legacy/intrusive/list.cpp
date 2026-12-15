@@ -102,7 +102,10 @@ int test_list_0() {
     VERIFY(Integer0::counter == 5);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
@@ -159,7 +162,10 @@ int test_list_1() {
     VERIFY(Integer0::counter == 5);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
@@ -215,7 +221,10 @@ int test_list_2() {
     VERIFY(Integer0::counter == 5);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
@@ -274,7 +283,10 @@ int test_list_3() {
     VERIFY(Integer0::counter == 10);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
@@ -345,7 +357,10 @@ int test_list_4() {
     VERIFY(Integer0::counter == 10);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
@@ -413,7 +428,10 @@ int test_list_5() {
     VERIFY(Integer0::counter == 10);
 
     size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
     auto it = list.erase(list.begin());
     VERIFY(it == list.begin());

@@ -102,7 +102,7 @@ void organize_test_cases() {
         return false;
     };
 
-    for (const TestCase* test = TestCase::first_avail; test; test = test->next_avail) {
+    for (const TestCase* test = TestCase::first_avail; test != nullptr; test = test->next_avail) {
         const bool is_sanity_test = test->category.empty();
         const bool include_category = is_matched(test->category, g_include_test_category) &&
                                       !is_matched(test->category, g_exclude_test_category);

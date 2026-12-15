@@ -25,11 +25,12 @@ bool list_check(const uxs::list<Ty, Alloc>& l, size_t sz, InputIt src) {
     if (l.begin() != l.cbegin()) { return false; }
     if (l.end() != l.cend()) { return false; }
     if (std::distance(l.begin(), l.end()) != static_cast<ptrdiff_t>(sz)) { return false; }
-    for (auto it = l.begin(); it != l.end(); ++it) {
-        if (!(*it == *src++)) { return false; }
+    for (auto it = l.begin(); it != l.end(); (void)++it, ++src) {
+        if (!(*it == *src)) { return false; }
     }
     for (auto it = l.rbegin(); it != l.rend(); ++it) {
-        if (!(*it == *(--src))) { return false; }
+        --src;
+        if (!(*it == *src)) { return false; }
     }
     return true;
 }
