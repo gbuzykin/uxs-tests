@@ -27,7 +27,8 @@ int perf(int n_secs) {
     ListType l;
     const value_type val0 = 10;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         int act = d(gen) % 83;
         if (act >= 0 && act < 10) {

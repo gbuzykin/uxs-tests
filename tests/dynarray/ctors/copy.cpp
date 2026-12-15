@@ -25,7 +25,8 @@ int test_copy_from_empty_propagate_alloc() {
 
 template<typename Ty = T>
 int test_copy_from_empty_new_alloc() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         uxs::dynarray<Ty, 0, test_allocator<Ty>> v_from(al2);
@@ -67,7 +68,8 @@ int test_copy_from_not_empty_propagate_alloc() {
 
 template<typename Ty = T>
 int test_copy_from_not_empty_new_alloc() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};

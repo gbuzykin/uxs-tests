@@ -10,7 +10,8 @@ namespace {
 
 template<typename Ty = T>
 int test_move_from_not_empty_new_alloc() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {  // different allocators -> per-element movement
         std::initializer_list<std::pair<const Ty, Ty>> init = {{1, 10}, {2, 10}, {3, 10}, {4, 10}, {5, 10}};

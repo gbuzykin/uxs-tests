@@ -6,8 +6,10 @@ namespace {
 
 template<typename Ty = T>
 int test_swap() {
-    test_allocator<void> al1, al2;
-    uxs::list<Ty, test_allocator<Ty>> v1(al1), l2(al2);
+    test_allocator<void> al1;
+    test_allocator<void> al2;
+    uxs::list<Ty, test_allocator<Ty>> v1(al1);
+    uxs::list<Ty, test_allocator<Ty>> l2(al2);
 
     v1.swap(l2);
     CHECK_EMPTY(v1);

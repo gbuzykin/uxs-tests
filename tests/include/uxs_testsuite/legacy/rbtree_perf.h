@@ -22,7 +22,8 @@ int perf_insert(int n_secs) {
 
     SetType s;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         s.clear();
         for (int val : v) { s.emplace(val); }
@@ -52,7 +53,8 @@ int perf_forward(int n_secs) {
 
     int result = 0;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         for (auto it = s.begin(); it != s.end(); ++it) { result += static_cast<int>(*it); }
         ++n_loop;
@@ -81,7 +83,8 @@ int perf_backward(int n_secs) {
 
     int result = 0;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         for (auto it = s.rbegin(); it != s.rend(); ++it) { result += static_cast<int>(*it); }
         ++n_loop;
@@ -115,7 +118,8 @@ int perf_find(int n_secs) {
 
     int result = 0;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         for (int val : v) {
             auto lower = s.lower_bound(val);
@@ -147,7 +151,8 @@ int perf_integral(int n_secs) {
     std::uniform_int_distribution<int> d(0, 499);
     const int estimate_loop_count = 100;
 
-    std::vector<int> v1, v2;
+    std::vector<int> v1;
+    std::vector<int> v2;
     v1.reserve(1000);
     v2.reserve(1000);
     for (size_t i = 0; i < 1000; ++i) {
@@ -160,7 +165,8 @@ int perf_integral(int n_secs) {
     SetType s;
     int result = 0;
     bool is_estimating = true;
-    int n_loop = 0, loop_count = estimate_loop_count;
+    int n_loop = 0;
+    int loop_count = estimate_loop_count;
     while (n_loop < loop_count) {
         s.clear();
         for (size_t i = 0; i < 1000; ++i) { s.emplace(v1[i]); }

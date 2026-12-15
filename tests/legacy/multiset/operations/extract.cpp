@@ -11,7 +11,8 @@ namespace {
 
 int test_extract() {
     test_allocator<void> al;
-    uxs::multiset<T, std::less<T>, test_allocator<T>> s1(std::initializer_list<T>{1, 2, 3, 4, 5}, al), s2(al);
+    uxs::multiset<T, std::less<T>, test_allocator<T>> s1(std::initializer_list<T>{1, 2, 3, 4, 5}, al);
+    uxs::multiset<T, std::less<T>, test_allocator<T>> s2(al);
 
     auto nh = s1.extract(3);
     s2.insert(std::move(nh));

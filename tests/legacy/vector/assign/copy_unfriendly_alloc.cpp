@@ -6,10 +6,12 @@ namespace {
 
 template<typename Ty = T>
 int test_copy_empty_to_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
-        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(al), v_from(al2);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(al);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v_from(al2);
         v = v_from;
         CHECK_EMPTY(v);
         VERIFY(v.capacity() == 0);
@@ -27,11 +29,13 @@ int test_copy_empty_to_empty() {
 
 template<typename Ty = T>
 int test_copy_not_empty_to_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(al), v_from(init, al2);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(al);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v_from(init, al2);
         v = v_from;
         CHECK(v, init.size(), init.begin());
         VERIFY(v.capacity() >= v.size());
@@ -50,12 +54,14 @@ int test_copy_not_empty_to_empty() {
 
 template<typename Ty = T>
 int test_copy_not_empty_to_not_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15, 16, 17};
-        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(init, al), v_from(init2, al2);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(init, al);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v_from(init2, al2);
         al.reset_alloc_detected();
         v = v_from;
         CHECK(v, init2.size(), init2.begin());
@@ -75,11 +81,13 @@ int test_copy_not_empty_to_not_empty() {
 
 template<typename Ty = T>
 int test_copy_empty_to_not_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(init, al), v_from(al2);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v(init, al);
+        uxs::vector<Ty, unfriendly_test_allocator<Ty>> v_from(al2);
         al.reset_alloc_detected();
         v = v_from;
         CHECK_EMPTY(v);

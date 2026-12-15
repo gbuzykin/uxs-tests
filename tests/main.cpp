@@ -55,7 +55,8 @@ namespace {
 
 int dump_and_destroy_global_pool() {
     int ret = 0;
-    auto *desc = uxs::detail::g_global_pool.desc(), *desc0 = desc;
+    auto* desc = uxs::detail::g_global_pool.desc();
+    auto* desc0 = desc;
     do {
         size_t free_count = 0;
         auto node = desc->free.next;
@@ -180,7 +181,8 @@ void perform_common_test_cases(std::string_view tbl_name, const TestCategory& ca
 void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& category) {
     std::set<std::string> column_names;
     std::map<std::string, std::map<std::string, int>> table;
-    size_t test_count = category.size(), n = 1;
+    size_t test_count = category.size();
+    size_t n = 1;
     const std::string_view title = get_category_title(tbl_name);
 
     uxs::stdbuf::out().endl();
@@ -243,7 +245,8 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
             size_t col_width = std::max<size_t>(col_name.empty() ? 10 : 18, col_name.size());
             auto it = row.second.find(col_name);
             if (it != row.second.end()) {
-                double val = 0.001 * it->second, ratio = 100;
+                double val = 0.001 * it->second;
+                double ratio = 100;
                 if (first_val == 0) {
                     first_val = val;
                 } else {

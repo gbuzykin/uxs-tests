@@ -10,10 +10,12 @@ namespace {
 
 template<typename Ty = T>
 int test_copy_empty_to_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
-        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(al), ms_from(al2);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(al);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms_from(al2);
         ms = ms_from;
         CHECK_EMPTY(ms);
         VERIFY(ms.get_allocator() == al2);
@@ -30,11 +32,13 @@ int test_copy_empty_to_empty() {
 
 template<typename Ty = T>
 int test_copy_not_empty_to_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(al), ms_from(init, al2);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(al);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms_from(init, al2);
         ms = ms_from;
         CHECK(ms, init.size(), init.begin());
         VERIFY(ms.get_allocator() == al2);
@@ -53,12 +57,14 @@ int test_copy_not_empty_to_empty() {
 
 template<typename Ty = T>
 int test_copy_not_empty_to_not_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15, 16, 17};
-        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(init, al), ms_from(init2, al2);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(init, al);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms_from(init2, al2);
         ms = ms_from;
         CHECK(ms, init2.size(), init2.begin());
         VERIFY(ms.get_allocator() == al2);
@@ -78,11 +84,13 @@ int test_copy_not_empty_to_not_empty() {
 
 template<typename Ty = T>
 int test_copy_empty_to_not_empty() {
-    unfriendly_test_allocator<void> al, al2;
+    unfriendly_test_allocator<void> al;
+    unfriendly_test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(init, al), ms_from(al2);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms(init, al);
+        uxs::multiset<Ty, std::less<Ty>, unfriendly_test_allocator<Ty>> ms_from(al2);
         al.reset_alloc_detected();
         ms = ms_from;
         CHECK_EMPTY(ms);

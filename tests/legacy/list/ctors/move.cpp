@@ -25,7 +25,8 @@ int test_move_from_empty_move_alloc() {
 
 template<typename Ty = T>
 int test_move_from_empty_new_alloc() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         uxs::list<Ty, test_allocator<Ty>> l_from(al2);
@@ -88,7 +89,8 @@ int test_move_from_not_empty_move_alloc() {
 
 template<typename Ty = T>
 int test_move_from_not_empty_new_alloc() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {  // different allocators -> per-element movement
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};

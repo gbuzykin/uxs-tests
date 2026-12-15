@@ -6,10 +6,12 @@ namespace {
 
 template<typename Ty = T>
 int test_move_empty_to_empty() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al), v_from(al2);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v_from(al2);
         v = std::move(v_from);
         CHECK_EMPTY(v);
         VERIFY(v.capacity() == 0);
@@ -29,11 +31,13 @@ int test_move_empty_to_empty() {
 
 template<typename Ty = T>
 int test_move_not_empty_to_empty() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al), v_from(init, al2);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v_from(init, al2);
         v = std::move(v_from);
         CHECK(v, init.size(), init.begin());
         VERIFY(v.capacity() >= v.size());
@@ -54,12 +58,14 @@ int test_move_not_empty_to_empty() {
 
 template<typename Ty = T>
 int test_move_not_empty_to_not_empty() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15, 16, 17};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al), v_from(init2, al2);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v_from(init2, al2);
         al.reset_alloc_detected();
         v = std::move(v_from);
         CHECK(v, init2.size(), init2.begin());
@@ -81,11 +87,13 @@ int test_move_not_empty_to_not_empty() {
 
 template<typename Ty = T>
 int test_move_empty_to_not_empty() {
-    test_allocator<void> al, al2;
+    test_allocator<void> al;
+    test_allocator<void> al2;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al), v_from(al2);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
+        uxs::dynarray<Ty, 0, test_allocator<Ty>> v_from(al2);
         al.reset_alloc_detected();
         v = std::move(v_from);
         CHECK_EMPTY(v);

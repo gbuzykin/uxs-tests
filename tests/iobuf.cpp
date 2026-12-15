@@ -186,7 +186,8 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
             middev, uxs::iomode::out | uxs::iomode::cr_lf |
                         (use_z_compression ? uxs::iomode::z_compression : uxs::iomode::parse_ctrl_esc));
 
-        uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
+        uxs::basic_ibuf_iterator<CharT> in(ifile);
+        uxs::basic_ibuf_iterator<CharT> in_end{};
         uxs::basic_obuf_iterator<CharT> out(middle);
         std::copy(in, in_end, out);
     }
@@ -195,7 +196,8 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
         uxs::basic_oflatbuf<CharT> ss2;
         memdev idev(middev);
         uxs::basic_devbuf<CharT> ifile(idev, uxs::iomode::in | uxs::iomode::z_compression);
-        uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
+        uxs::basic_ibuf_iterator<CharT> in(ifile);
+        uxs::basic_ibuf_iterator<CharT> in_end{};
         uxs::basic_obuf_iterator<CharT> out(ss2);
         std::copy(in, in_end, out);
 
@@ -215,7 +217,8 @@ int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
         uxs::basic_devbuf<CharT> ifile(idev, uxs::iomode::in | uxs::iomode::cr_lf |
                                                  (use_z_compression ? uxs::iomode::z_compression : uxs::iomode::none));
 
-        uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
+        uxs::basic_ibuf_iterator<CharT> in(ifile);
+        uxs::basic_ibuf_iterator<CharT> in_end{};
         uxs::basic_obuf_iterator<CharT> out(ss2);
         std::copy(in, in_end, out);
         ss2.flush();
@@ -274,7 +277,8 @@ int test_iobuf_dev_sequential(Args&&... args) {
         std::basic_istringstream<CharT> in_ss_ref(str);
         ifile.seek(0);
 
-        uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
+        uxs::basic_ibuf_iterator<CharT> in(ifile);
+        uxs::basic_ibuf_iterator<CharT> in_end{};
         std::istreambuf_iterator<CharT> in_ref(in_ss_ref);
         VERIFY(in != in_end);
         do {
@@ -322,7 +326,8 @@ int test_iobuf_str_sequential() {
         uxs::basic_iflatbuf<CharT> ifile(str);
         std::basic_istringstream<CharT> in_ss_ref(str);
 
-        uxs::basic_ibuf_iterator<CharT> in(ifile), in_end{};
+        uxs::basic_ibuf_iterator<CharT> in(ifile);
+        uxs::basic_ibuf_iterator<CharT> in_end{};
         std::istreambuf_iterator<CharT> in_ref(in_ss_ref);
         VERIFY(in != in_end);
         do {
@@ -376,7 +381,8 @@ int test_iobuf_dev_sequential_block(Args&&... args) {
         while (ifile) {
             VERIFY(ifile.tell() == static_cast<typename uxs::basic_iobuf<CharT>::pos_type>(in_ss_ref.tellg()));
             unsigned sz = distribution(generator);
-            CharT buf1[256], buf2[256];
+            CharT buf1[256];
+            CharT buf2[256];
             size_t n_read = ifile.read(est::as_span(buf1, sz));
             in_ss_ref.read(buf2, sz);
             VERIFY(static_cast<std::streamsize>(n_read) == in_ss_ref.gcount());
@@ -425,7 +431,8 @@ int test_iobuf_str_sequential_block() {
         while (ifile) {
             VERIFY(ifile.tell() == static_cast<typename uxs::basic_iobuf<CharT>::pos_type>(in_ss_ref.tellg()));
             unsigned sz = distribution(generator);
-            CharT buf1[256], buf2[256];
+            CharT buf1[256];
+            CharT buf2[256];
             size_t n_read = ifile.read(est::as_span(buf1, sz));
             in_ss_ref.read(buf2, sz);
             VERIFY(static_cast<std::streamsize>(n_read) == in_ss_ref.gcount());
@@ -505,7 +512,8 @@ int test_iobuf_dev_random_block(Args&&... args) {
             in_ss_ref.seek(pos);
             VERIFY(ifile.tell() == in_ss_ref.tell());
 
-            CharT buf1[256], buf2[256];
+            CharT buf1[256];
+            CharT buf2[256];
             size_t n_read = ifile.read(est::as_span(buf1, sz));
             VERIFY(n_read == in_ss_ref.read(est::as_span(buf2, sz)));
             VERIFY(std::equal(buf1, buf1 + n_read, buf2));
@@ -800,7 +808,9 @@ int test_iobuf_zlib() {
         uxs::bfilebuf ifile1((g_testdata_path + "zlib/test.bin").c_str(), "r");
         uxs::bfilebuf ifile2((g_testdata_path + "zlib/test-2.bin").c_str(), "r");
         VERIFY(ifile1 && ifile2);
-        uxs::bibuf_iterator in1(ifile1), in2(ifile2), in_end{};
+        uxs::bibuf_iterator in1(ifile1);
+        uxs::bibuf_iterator in2(ifile2);
+        uxs::bibuf_iterator in_end{};
         VERIFY(std::equal(in1, in_end, in2));
         VERIFY(ifile2.peek() == uxs::biobuf::traits_type::eof());
     }
@@ -845,7 +855,9 @@ int test_iobuf_zlib_buf(Args&&... args) {
         uxs::bfilebuf ifile1((g_testdata_path + "zlib/test.bin").c_str(), "r");
         uxs::bfilebuf ifile2((g_testdata_path + "zlib/test-2.bin").c_str(), "r");
         VERIFY(ifile1 && ifile2);
-        uxs::bibuf_iterator in1(ifile1), in2(ifile2), in_end{};
+        uxs::bibuf_iterator in1(ifile1);
+        uxs::bibuf_iterator in2(ifile2);
+        uxs::bibuf_iterator in_end{};
         VERIFY(std::equal(in1, in_end, in2));
         VERIFY(ifile2.peek() == uxs::biobuf::traits_type::eof());
     }
@@ -869,7 +881,9 @@ int test_iobuf_libzip() {
             uxs::bzipfilebuf ifile2(arch, fname.c_str(), "r");
             VERIFY(ifile2);
 
-            uxs::bibuf_iterator it1{ifile1}, it2{ifile2}, it_end{};
+            uxs::bibuf_iterator it1{ifile1};
+            uxs::bibuf_iterator it2{ifile2};
+            uxs::bibuf_iterator it_end{};
             for (; it1 != it_end && it2 != it_end; ++it1, ++it2) { VERIFY(*it1 == *it2); }
             VERIFY(it1 == it_end && it2 == it_end);
         }

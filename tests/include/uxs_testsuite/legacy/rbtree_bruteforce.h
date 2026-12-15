@@ -30,7 +30,10 @@ void rbtree_bruteforce_test(int iter_count) {
             perc0 = perc;
         }
 
-        SetType s, s1, s2, s3;
+        SetType s;
+        SetType s1;
+        SetType s2;
+        SetType s3;
         RefSetType s_ref;
 
         for (size_t i = 0; i < 100; ++i) { s1.emplace(d(gen)); }

@@ -57,7 +57,8 @@ int test_xml_1() {
 
     uxs::iflatbuf input(txt);
     uxs::db::xml::parser<char> rd(input);
-    uxs::db::xml::parser_iterator<char> it{rd}, it_end{};
+    uxs::db::xml::parser_iterator<char> it{rd};
+    uxs::db::xml::parser_iterator<char> it_end{};
 
     VERIFY(it->token_type() == uxs::db::xml::token_t::preamble && it->name() == "xml");
     VERIFY(it->attributes().value<std::string_view>("version") == "1.1");
@@ -166,7 +167,8 @@ int test_xml_2() {
 
     uxs::iflatbuf input(txt);
     uxs::db::xml::parser<char> rd(input);
-    uxs::db::xml::parser_iterator<char> it{rd}, it_end{};
+    uxs::db::xml::parser_iterator<char> it{rd};
+    uxs::db::xml::parser_iterator<char> it_end{};
 
     VERIFY(it->token_type() == uxs::db::xml::token_t::preamble && it->name() == "xml");
     VERIFY(it->attributes().value<std::string_view>("version") == "1.1");

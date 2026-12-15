@@ -139,7 +139,8 @@ int test_variant_4() {  // copy with conversion
     }
 
     {  // placement
-        uxs::variant v_from(std::string("100")), v_from2(est::in_place_type_t<T>{}, 200);
+        uxs::variant v_from(std::string("100"));
+        uxs::variant v_from2(est::in_place_type_t<T>{}, 200);
         uxs::variant v(uxs::variant_id::test_variant_id, v_from);
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_variant_id && v.as<T>() == 100);
         VERIFY(T::not_empty_count == 2);
@@ -150,7 +151,8 @@ int test_variant_4() {  // copy with conversion
     }
 
     {  // dynamic alloc
-        uxs::variant v_from(std::string("100")), v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
+        uxs::variant v_from(std::string("100"));
+        uxs::variant v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
         uxs::variant v(uxs::variant_id::test_dyn_variant_id, v_from);
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_dyn_variant_id && v.as<T_ThrowingMove>() == 100);
         VERIFY(T::not_empty_count == 2);
@@ -174,7 +176,8 @@ int test_variant_5() {  // copy assignment
     }
 
     {  // placement
-        uxs::variant v_from(est::in_place_type_t<T>{}, 100), v_from2(est::in_place_type_t<T>{}, 200);
+        uxs::variant v_from(est::in_place_type_t<T>{}, 100);
+        uxs::variant v_from2(est::in_place_type_t<T>{}, 200);
         uxs::variant v;
         v = v_from;  // empty <- not empty
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_variant_id && v.as<T>() == 100);
@@ -195,8 +198,8 @@ int test_variant_5() {  // copy assignment
     }
 
     {  // dynamic alloc (COW pointer)
-        uxs::variant v_from(est::in_place_type_t<T_ThrowingMove>{}, 100),
-            v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
+        uxs::variant v_from(est::in_place_type_t<T_ThrowingMove>{}, 100);
+        uxs::variant v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
         uxs::variant v;
         v = v_from;  // empty <- not empty
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_dyn_variant_id && v.as<T_ThrowingMove>() == 100);
@@ -230,7 +233,8 @@ int test_variant_6() {  // move assignment
     }
 
     {  // placement
-        uxs::variant v_from(est::in_place_type_t<T>{}, 100), v_from2(est::in_place_type_t<T>{}, 200);
+        uxs::variant v_from(est::in_place_type_t<T>{}, 100);
+        uxs::variant v_from2(est::in_place_type_t<T>{}, 200);
         uxs::variant v;
         v = std::move(v_from);  // empty <- not empty
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_variant_id && v.as<T>() == 100);
@@ -251,8 +255,8 @@ int test_variant_6() {  // move assignment
     }
 
     {  // dynamic alloc (COW pointer)
-        uxs::variant v_from(est::in_place_type_t<T_ThrowingMove>{}, 100),
-            v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
+        uxs::variant v_from(est::in_place_type_t<T_ThrowingMove>{}, 100);
+        uxs::variant v_from2(est::in_place_type_t<T_ThrowingMove>{}, 200);
         uxs::variant v;
         v = std::move(v_from);  // empty <- not empty
         VERIFY(v.has_value() && v.type() == uxs::variant_id::test_dyn_variant_id && v.as<T_ThrowingMove>() == 100);
@@ -367,14 +371,16 @@ int test_variant_8() {  // value emplacement
 
 int test_variant_9() {  // value comparison
     {
-        uxs::variant v, v2;
+        uxs::variant v;
+        uxs::variant v2;
         VERIFY(v != "hello" && "hello" != v);
         VERIFY(v != 100 && 100 != v);
         VERIFY(v != 1. && 1. != v);
         VERIFY(v == v2);
     }
     {
-        uxs::variant v, v2;
+        uxs::variant v;
+        uxs::variant v2;
         v.emplace<T>(100);
         VERIFY(v == T(100) && T(100) == v);
         VERIFY(v == "100" && "100" == v);
@@ -382,14 +388,16 @@ int test_variant_9() {  // value comparison
         VERIFY(v != v2 && v2 != v);
     }
     {
-        uxs::variant v("100"), v2;
+        uxs::variant v("100");
+        uxs::variant v2;
         VERIFY(v == T(100) && T(100) == v);
         VERIFY(v == "100" && "100" == v);
         VERIFY(v == 100 && 100 == v);
         VERIFY(v != v2 && v2 != v);
     }
     {
-        uxs::variant v, v2;
+        uxs::variant v;
+        uxs::variant v2;
         v.emplace<T_ThrowingMove>(100);
         VERIFY(v == T_ThrowingMove(100) && T_ThrowingMove(100) == v);
         VERIFY(v == "100" && "100" == v);
@@ -397,12 +405,16 @@ int test_variant_9() {  // value comparison
         VERIFY(v != v2 && v2 != v);
     }
     {
-        uxs::variant v(T(100)), v2("100"), v3(100);
+        uxs::variant v(T(100));
+        uxs::variant v2("100");
+        uxs::variant v3(100);
         VERIFY(v == v2 && v2 == v);
         VERIFY(v != v3 && v3 != v);
     }
     {
-        uxs::variant v(T_ThrowingMove(100)), v2("100"), v3(100);
+        uxs::variant v(T_ThrowingMove(100));
+        uxs::variant v2("100");
+        uxs::variant v3(100);
         VERIFY(v == v2 && v2 == v);
         VERIFY(v != v3 && v3 != v);
         VERIFY(v2 == v3 && v3 == v2);

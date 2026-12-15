@@ -216,7 +216,8 @@ int test_algorithm_5() {
     VERIFY(*uxs::binary_erase_one(v, "bb", key{}) == value_type{"c", 3});
     VERIFY(v.size() == 6);
 
-    std::vector<std::tuple<std::string, int, double>> v1, v2;
+    std::vector<std::tuple<std::string, int, double>> v1;
+    std::vector<std::tuple<std::string, int, double>> v2;
     for (const auto& item : v1) { uxs::binary_insert_new(v2, item, key{}); }
     return 0;
 }

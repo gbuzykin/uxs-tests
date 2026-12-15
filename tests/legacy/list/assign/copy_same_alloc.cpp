@@ -9,7 +9,8 @@ int test_copy_empty_to_empty() {
     unfriendly_test_allocator<void> al;
 
     {
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(al), l_from(al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(al);
         l = l_from;
         CHECK_EMPTY(l);
         VERIFY(l.get_allocator() == al);
@@ -28,7 +29,8 @@ int test_copy_not_empty_to_empty() {
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(al), l_from(init, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(init, al);
         l = l_from;
         CHECK(l, init.size(), init.begin());
         VERIFY(l.get_allocator() == al);
@@ -50,7 +52,8 @@ int test_copy_more() {
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15, 16, 17};
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al), l_from(init2, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(init2, al);
         l = l_from;
         CHECK(l, init2.size(), init2.begin());
         VERIFY(l.get_allocator() == al);
@@ -72,7 +75,8 @@ int test_copy_less() {
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5, 6, 7};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15};
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al), l_from(init2, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(init2, al);
         l = l_from;
         CHECK(l, init2.size(), init2.begin());
         VERIFY(l.get_allocator() == al);
@@ -94,7 +98,8 @@ int test_copy_same_amount() {
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
         std::initializer_list<Ty> init2 = {11, 12, 13, 14, 15};
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al), l_from(init2, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(init2, al);
         l = l_from;
         CHECK(l, init2.size(), init2.begin());
         VERIFY(l.get_allocator() == al);
@@ -115,7 +120,8 @@ int test_copy_empty_to_not_empty() {
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al), l_from(al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l(init, al);
+        uxs::list<Ty, unfriendly_test_allocator<Ty>> l_from(al);
         l = l_from;
         CHECK_EMPTY(l);
         VERIFY(l.get_allocator() == al);

@@ -12,8 +12,10 @@ extern std::string g_testdata_path;
 namespace {
 
 int test_cli_1() {
-    bool rec = false, utf16 = false;
-    std::string infile = "", fmt = "csv";
+    bool rec = false;
+    bool utf16 = false;
+    std::string infile = "";
+    std::string fmt = "csv";
 
     auto options = (uxs::cli::option({"-r", "--recursive"}).set(rec) % "convert files recursively") &
                    (uxs::cli::option({"-o"}) & uxs::cli::value("<output format>", fmt)) &
@@ -50,8 +52,11 @@ int test_cli_2() {
     enum class mode { make, find, help };
     mode selected = mode::help;
     std::vector<std::string> input;
-    std::string dict, out;
-    bool split = false, progr = false, ver = false;
+    std::string dict;
+    std::string out;
+    bool split = false;
+    bool progr = false;
+    bool ver = false;
 
     auto dictionary = uxs::cli::required({"-dict"}) & uxs::cli::value("<dictionary>", dict);
 
@@ -170,10 +175,15 @@ int test_cli_2() {
 }
 
 int test_cli_3() {
-    int dev = 0, n = 4, m = 0;
-    bool ver = false, help = false;
+    int dev = 0;
+    int n = 4;
+    int m = 0;
+    bool ver = false;
+    bool help = false;
     std::string prog;
-    std::vector<std::string> inputs, outputs, ref_data;
+    std::vector<std::string> inputs;
+    std::vector<std::string> outputs;
+    std::vector<std::string> ref_data;
     auto cli = uxs::cli::command("run_tpu")
                << uxs::cli::overview("TPU device runner\n") << uxs::cli::overview("Author: gbuzykin@yandex.ru\n")
                << (uxs::cli::required({"-p"}) & uxs::cli::value("<program>", prog)) % "Program path."
