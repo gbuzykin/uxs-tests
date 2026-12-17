@@ -21,13 +21,16 @@
 #    include <uxs/db/value_serialize.h>
 #endif
 
-extern std::string g_testdata_path;
-extern unsigned g_proc_num;
+using namespace uxs_testsuite;
 
 namespace {
 
+//-----------------------------------------------------------------------------
+// Sanity tests
+
 int test_json_1() {
-    uxs::filebuf ifile((g_testdata_path + "json/pass4.json").c_str(), "r");
+    const auto& settings = get_settings();
+    uxs::filebuf ifile((settings.testdata_path + "json/pass4.json").c_str(), "r");
     VERIFY(ifile);
 
     const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
@@ -37,8 +40,8 @@ int test_json_1() {
     txt.resize(sz);
     txt.resize(ifile.read(est::as_span(&txt[0], sz)));
 
-    uxs::db::value root;
-    VERIFY(!(root = uxs::db::json::parse(txt)).is_null());
+    uxs::db::value root = uxs::db::json::parse(txt);
+    VERIFY(!root.is_null());
     VERIFY(root["array_of_strings"][0].as_string() == "1");
     VERIFY(root["array_of_strings"][1].as_string() == "2");
     VERIFY(root["array_of_strings"][2].as_string() == "3");
@@ -60,7 +63,8 @@ int test_json_1() {
 }
 
 int test_json_2() {
-    const auto file_names = util::enum_files_in_directory(g_testdata_path + "json/", ".json");
+    const auto& settings = get_settings();
+    const auto file_names = util::enum_files_in_directory(settings.testdata_path + "json/", ".json");
 
     for (const auto& file_name : file_names) {
         uxs::db::value root;
@@ -87,7 +91,7 @@ int test_json_2() {
                 uxs::filebuf ifile(expected_file_name.c_str(), "r");
                 do {
                     bool nl = true;
-                    char ch = ifile.get();
+                    auto ch = ifile.get();
                     while (ifile && (ch != '.' || !nl)) {
                         nl = ch == '\n';
                         ch = ifile.get();
@@ -113,7 +117,7 @@ int test_json_2() {
                                 std::string name;
                                 ch = ifile.get();
                                 while (ifile && ch != '.' && ch != '[' && ch != '=' && ch != '\n') {
-                                    name += ch;
+                                    name += static_cast<char>(ch);
                                     ch = ifile.get();
                                 }
                                 if (!name.empty()) {
@@ -124,7 +128,7 @@ int test_json_2() {
                             case '=': {
                                 ch = ifile.get();
                                 while (ifile && ch != '\n') {
-                                    sval += ch;
+                                    sval += static_cast<char>(ch);
                                     ch = ifile.get();
                                 }
                                 eol = true;
@@ -191,6 +195,15 @@ int test_json_2() {
     return 0;
 }
 
+//-----------------------------------------------------------------------------
+// Bruteforce tests
+
+#if defined(NDEBUG)
+const int brute_N = 4000000;
+#else   // defined(NDEBUG)
+const int brute_N = 10000;
+#endif  // defined(NDEBUG)
+
 uxs::db::value gen_random_database(std::default_random_engine& generator, int level = 0) {
     auto get_string = [&generator](size_t max_len) {
         const size_t sz = std::uniform_int_distribution<size_t>{0, max_len}(generator);
@@ -224,12 +237,12 @@ uxs::db::value gen_random_database(std::default_random_engine& generator, int le
                 return std::uniform_int_distribution<int64_t>{
                     static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1,
                     std::numeric_limits<int64_t>::max()}(generator);
-            } else {
-                return std::uniform_int_distribution<int64_t>{
-                    std::numeric_limits<int64_t>::min(),
-                    static_cast<int64_t>(std::numeric_limits<int32_t>::min()) - 1,
-                }(generator);
             }
+            return std::uniform_int_distribution<int64_t>{
+                std::numeric_limits<int64_t>::min(),
+                static_cast<int64_t>(std::numeric_limits<int32_t>::min()) - 1,
+            }(generator);
+
         } break;
         case 5: {
             return std::uniform_int_distribution<uint64_t>{
@@ -265,13 +278,8 @@ struct test_context {
 };
 
 int test_json_bruteforce() {
-    std::random_device rd;
-
-#if defined(NDEBUG)
-    const int iter_count = 4000000;
-#else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#endif  // defined(NDEBUG)
+    const auto& settings = get_settings();
+    const int iter_count = brute_N;
 
     const auto test_func = [](test_context& ctx) {
         const auto v = gen_random_database(ctx.generator);
@@ -279,20 +287,21 @@ int test_json_bruteforce() {
         return uxs::db::json::parse(s) == v;
     };
 
-    util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+    auto& rd = get_random_generator().rd;
+    util::not_relocatable_vector<test_context> ctx(settings.proc_num);
+    for (unsigned proc = 0; proc < settings.proc_num; ++proc) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
         ctx.emplace_back(seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -300,9 +309,9 @@ int test_json_bruteforce() {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
@@ -329,13 +338,8 @@ struct test_context_file {
 };
 
 int test_json_bruteforce_file() {
-    std::random_device rd;
-
-#if defined(NDEBUG)
-    const int iter_count = 4000000;
-#else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#endif  // defined(NDEBUG)
+    const auto& settings = get_settings();
+    const int iter_count = brute_N;
 
     const auto test_func = [](test_context_file& ctx) {
         const auto v = gen_random_database(ctx.generator);
@@ -350,20 +354,21 @@ int test_json_bruteforce_file() {
         return uxs::db::json::parse(ifile) == v;
     };
 
-    util::not_relocatable_vector<test_context_file> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+    auto& rd = get_random_generator().rd;
+    util::not_relocatable_vector<test_context_file> ctx(settings.proc_num);
+    for (unsigned proc = 0; proc < settings.proc_num; ++proc) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
-        ctx.emplace_back(uxs::format("{}json/test-file-{}.json", g_testdata_path, proc), seed);
+        ctx.emplace_back(uxs::format("{}json/test-file-{}.json", settings.testdata_path, proc), seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -371,9 +376,9 @@ int test_json_bruteforce_file() {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
@@ -395,16 +400,14 @@ int test_json_bruteforce_file() {
 }
 
 int test_json_bruteforce_object_hash() {
-    std::default_random_engine generator;
+    auto& rd = get_random_generator().rd;
+    std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+    std::default_random_engine generator(seed);
 
-#if defined(NDEBUG)
-    const int iter_count = 80000;
-#else   // defined(NDEBUG)
-    const int iter_count = 200;
-#endif  // defined(NDEBUG)
+    const int iter_count = brute_N / 50;
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -448,7 +451,8 @@ int test_json_bruteforce_object_hash() {
 
 #if __cplusplus >= 201703L
 int test_json_serialize() {
-    uxs::filebuf ifile((g_testdata_path + "json/pass4.json").c_str(), "r");
+    const auto& settings = get_settings();
+    uxs::filebuf ifile((settings.testdata_path + "json/pass4.json").c_str(), "r");
     VERIFY(ifile);
 
     const auto v_ref = uxs::db::json::parse(ifile);
@@ -477,13 +481,8 @@ int test_json_serialize() {
 }
 
 int test_json_bruteforce_serialize() {
-    std::random_device rd;
-
-#    if defined(NDEBUG)
-    const int iter_count = 4000000;
-#    else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#    endif  // defined(NDEBUG)
+    const auto& settings = get_settings();
+    const int iter_count = brute_N;
 
     const auto test_func = [](test_context& ctx) {
         const auto v_ref = gen_random_database(ctx.generator);
@@ -509,20 +508,21 @@ int test_json_bruteforce_serialize() {
         return v == v_ref;
     };
 
-    util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+    auto& rd = get_random_generator().rd;
+    util::not_relocatable_vector<test_context> ctx(settings.proc_num);
+    for (unsigned proc = 0; proc < settings.proc_num; ++proc) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
         ctx.emplace_back(seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -530,9 +530,9 @@ int test_json_bruteforce_serialize() {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }

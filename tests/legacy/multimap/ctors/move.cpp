@@ -6,6 +6,7 @@
 
 using namespace uxs_testsuite;
 
+// NOLINTBEGIN(bugprone-use-after-move)
 namespace {
 
 template<typename Ty = T>
@@ -35,5 +36,6 @@ int test_move_from_not_empty_new_alloc() {
 }
 
 }  // namespace
+// NOLINTEND(bugprone-use-after-move)
 
 ADD_TEST_CASE("", "multimap", test_move_from_not_empty_new_alloc);

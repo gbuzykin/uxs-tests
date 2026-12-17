@@ -40,7 +40,9 @@ class spin_mutex {
 
 template<typename ThreadPool, typename WorkListNodeTy>
 class thread_pool_base {
- public:
+ private:
+    friend ThreadPool;
+
     thread_pool_base(std::string name, unsigned worker_count) : name_(std::move(name)), head_{&head_, &head_} {
         workers_.reserve(worker_count);
         for (unsigned n_worker = 0; n_worker < worker_count; ++n_worker) {
@@ -48,6 +50,7 @@ class thread_pool_base {
         }
     }
 
+ public:
     virtual ~thread_pool_base() { terminate(); }
 
     thread_pool_base(const thread_pool_base&) = delete;

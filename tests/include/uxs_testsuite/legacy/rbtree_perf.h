@@ -10,199 +10,134 @@ namespace uxs_testsuite {
 
 template<typename SetType>
 int perf_insert(int n_secs) {
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
-    const int estimate_loop_count = 1000;
-
-    std::vector<int> v;
-    v.reserve(1000);
-    for (size_t i = 0; i < 1000; ++i) { v.push_back(d(gen)); }
-
-    auto start = curr_clock_t::now();
 
     SetType s;
-    bool is_estimating = true;
-    int n_loop = 0;
-    int loop_count = estimate_loop_count;
-    while (n_loop < loop_count) {
+    std::vector<int> v;
+    v.reserve(1000);
+    for (int i = 0; i < 1000; ++i) { v.push_back(d(generator)); }
+
+    const auto test_func = [&s, &v]() {
         s.clear();
         for (int val : v) { s.emplace(val); }
-        ++n_loop;
-        if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false;
-            n_loop = 0;
-            auto start1 = curr_clock_t::now();
-            loop_count = static_cast<int>(
-                std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
-            start = start1;
-        }
-    }
-    return static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count);
+    };
+
+    return static_cast<int>(measure_performance(n_secs, test_func));
 }
 
 template<typename SetType>
 int perf_forward(int n_secs) {
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
-    const int estimate_loop_count = 10000;
 
     SetType s;
-    for (size_t i = 0; i < 1000; ++i) { s.emplace(d(gen)); }
+    for (int i = 0; i < 1000; ++i) { s.emplace(d(generator)); }
 
-    auto start = curr_clock_t::now();
+    int64_t counter = 0;
+    const auto test_func = [&s, &counter]() {
+        for (auto it = s.begin(); it != s.end(); ++it) { counter += static_cast<int>(*it); }
+    };
 
-    int result = 0;
-    bool is_estimating = true;
-    int n_loop = 0;
-    int loop_count = estimate_loop_count;
-    while (n_loop < loop_count) {
-        for (auto it = s.begin(); it != s.end(); ++it) { result += static_cast<int>(*it); }
-        ++n_loop;
-        if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false;
-            n_loop = 0;
-            auto start1 = curr_clock_t::now();
-            loop_count = static_cast<int>(
-                std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
-            start = start1;
-        }
-    }
-    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    const int result = static_cast<int>(measure_performance(n_secs, test_func));
+    use_variable(counter);
+    return result;
 }
 
 template<typename SetType>
 int perf_backward(int n_secs) {
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
-    const int estimate_loop_count = 10000;
 
     SetType s;
-    for (size_t i = 0; i < 1000; ++i) { s.emplace(d(gen)); }
+    for (int i = 0; i < 1000; ++i) { s.emplace(d(generator)); }
 
-    auto start = curr_clock_t::now();
+    int64_t counter = 0;
+    const auto test_func = [&s, &counter]() {
+        for (auto it = s.rbegin(); it != s.rend(); ++it) { counter += static_cast<int>(*it); }
+    };
 
-    int result = 0;
-    bool is_estimating = true;
-    int n_loop = 0;
-    int loop_count = estimate_loop_count;
-    while (n_loop < loop_count) {
-        for (auto it = s.rbegin(); it != s.rend(); ++it) { result += static_cast<int>(*it); }
-        ++n_loop;
-        if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false;
-            n_loop = 0;
-            auto start1 = curr_clock_t::now();
-            loop_count = static_cast<int>(
-                std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
-            start = start1;
-        }
-    }
-    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    const int result = static_cast<int>(measure_performance(n_secs, test_func));
+    use_variable(counter);
+    return result;
 }
 
 template<typename SetType>
 int perf_find(int n_secs) {
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
-    const int estimate_loop_count = 1000;
 
     SetType s;
     std::vector<int> v;
     v.reserve(1000);
-    for (size_t i = 0; i < 1000; ++i) {
-        s.emplace(d(gen));
-        v.push_back(d(gen));
+    for (int i = 0; i < 1000; ++i) {
+        s.emplace(d(generator));
+        v.push_back(d(generator));
     }
 
-    auto start = curr_clock_t::now();
-
-    int result = 0;
-    bool is_estimating = true;
-    int n_loop = 0;
-    int loop_count = estimate_loop_count;
-    while (n_loop < loop_count) {
+    int64_t counter = 0;
+    const auto test_func = [&s, &v, &counter]() {
         for (int val : v) {
-            auto lower = s.lower_bound(val);
-            auto upper = s.upper_bound(val);
-            auto range = s.equal_range(val);
+            const auto lower = s.lower_bound(val);
+            const auto upper = s.upper_bound(val);
+            const auto range = s.equal_range(val);
 
-            result += lower != s.end() ? static_cast<int>(*lower) : 0;
-            result += upper != s.end() ? static_cast<int>(*upper) : 0;
-            result += range.first != s.end() ? static_cast<int>(*range.first) : 0;
-            result += range.second != s.end() ? static_cast<int>(*range.second) : 0;
+            counter += lower != s.end() ? static_cast<int>(*lower) : 0;
+            counter += upper != s.end() ? static_cast<int>(*upper) : 0;
+            counter += range.first != s.end() ? static_cast<int>(*range.first) : 0;
+            counter += range.second != s.end() ? static_cast<int>(*range.second) : 0;
         }
-        ++n_loop;
-        if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false;
-            n_loop = 0;
-            auto start1 = curr_clock_t::now();
-            loop_count = static_cast<int>(
-                std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
-            start = start1;
-        }
-    }
+    };
 
-    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    const int result = static_cast<int>(measure_performance(n_secs, test_func));
+    use_variable(counter);
+    return result;
 }
 
 template<typename SetType>
 int perf_integral(int n_secs) {
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
-    const int estimate_loop_count = 100;
 
+    SetType s;
     std::vector<int> v1;
     std::vector<int> v2;
     v1.reserve(1000);
     v2.reserve(1000);
-    for (size_t i = 0; i < 1000; ++i) {
-        v1.push_back(d(gen));
-        v2.push_back(d(gen));
+    for (int i = 0; i < 1000; ++i) {
+        v1.push_back(d(generator));
+        v2.push_back(d(generator));
     }
 
-    auto start = curr_clock_t::now();
-
-    SetType s;
-    int result = 0;
-    bool is_estimating = true;
-    int n_loop = 0;
-    int loop_count = estimate_loop_count;
-    while (n_loop < loop_count) {
+    int64_t counter = 0;
+    const auto test_func = [&s, &v1, &v2, &counter]() {
         s.clear();
-        for (size_t i = 0; i < 1000; ++i) { s.emplace(v1[i]); }
+        for (int i = 0; i < 1000; ++i) { s.emplace(v1[i]); }
 
-        for (size_t i = 0; i < 30; ++i) {
-            for (auto it = s.begin(); it != s.end(); ++it) { result += static_cast<int>(*it); }
-            for (auto it = s.rbegin(); it != s.rend(); ++it) { result += static_cast<int>(*it); }
+        for (int i = 0; i < 30; ++i) {
+            for (auto it = s.begin(); it != s.end(); ++it) { counter += static_cast<int>(*it); }
+            for (auto it = s.rbegin(); it != s.rend(); ++it) { counter += static_cast<int>(*it); }
         }
 
-        for (size_t i = 0; i < 1000; ++i) {
-            int val = v2[i];
+        for (int i = 0; i < 1000; ++i) {
+            const int val = v2[i];
 
-            auto lower = s.lower_bound(val);
-            auto upper = s.upper_bound(val);
-            auto range = s.equal_range(val);
+            const auto lower = s.lower_bound(val);
+            const auto upper = s.upper_bound(val);
+            const auto range = s.equal_range(val);
 
-            result += lower != s.end() ? static_cast<int>(*lower) : 0;
-            result += upper != s.end() ? static_cast<int>(*upper) : 0;
-            result += range.first != s.end() ? static_cast<int>(*range.first) : 0;
-            result += range.second != s.end() ? static_cast<int>(*range.second) : 0;
+            counter += lower != s.end() ? static_cast<int>(*lower) : 0;
+            counter += upper != s.end() ? static_cast<int>(*upper) : 0;
+            counter += range.first != s.end() ? static_cast<int>(*range.first) : 0;
+            counter += range.second != s.end() ? static_cast<int>(*range.second) : 0;
 
             s.erase(lower, upper);
         }
+    };
 
-        ++n_loop;
-        if (is_estimating && n_loop == estimate_loop_count) {
-            is_estimating = false;
-            n_loop = 0;
-            auto start1 = curr_clock_t::now();
-            loop_count = static_cast<int>(
-                std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start1 - start)));
-            start = start1;
-        }
-    }
-
-    return result != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    const int result = static_cast<int>(measure_performance(n_secs, test_func));
+    use_variable(counter);
+    return result;
 }
 
 }  // namespace uxs_testsuite

@@ -39,8 +39,6 @@
 
 using namespace uxs_testsuite;
 
-extern unsigned g_proc_num;
-
 static_assert(uxs::is_from_string_convertible<bool, char>::value, "");
 static_assert(uxs::is_from_string_convertible<signed char, char>::value, "");
 static_assert(uxs::is_from_string_convertible<signed short, char>::value, "");
@@ -175,10 +173,6 @@ size_t std_format_to_double_prec(char* first, char* /*last*/, double val, int pr
 #endif
 
 namespace {
-
-std::random_device r;
-std::seed_seq seed{r(), r(), r(), r(), r()};
-std::default_random_engine generator(seed);
 
 //-----------------------------------------------------------------------------
 // Sanity tests
@@ -1425,10 +1419,61 @@ ADD_TEST_CASE("", "string conversion", test_string_cvt_5);
 // Bruteforce tests
 
 #if defined(NDEBUG)
-const int brute_N = 2000000;
+const bool is_debug = false;
 #else   // defined(NDEBUG)
-const int brute_N = 5000;
+const bool is_debug = true;
 #endif  // defined(NDEBUG)
+
+const int brute_N = !is_debug ? 2000000 : 5000;
+
+template<size_t MaxLength>
+class string_representation {
+ public:
+    size_t size() const { return len_; }
+    const char* data() const { return v_.data(); }
+    char operator[](size_t n) const { return v_[n]; }
+    operator std::string_view() const { return std::string_view(v_.data(), len_); }
+    std::string_view str() const { return std::string_view(v_.data(), len_); }
+
+    template<typename... Args>
+    void fill_by_uxs(Args&&... args) {
+        auto* ptr = uxs::to_chars(v_.data(), std::forward<Args>(args)...);
+        *ptr = '\0';
+        len_ = static_cast<unsigned>(ptr - v_.data());
+    }
+
+    template<typename... Args>
+    void fill_by_fmtlib(Args&&... args) {
+        auto* ptr = fmt::format_to(v_.data(), std::forward<Args>(args)...);
+        *ptr = '\0';
+        len_ = static_cast<unsigned>(ptr - v_.data());
+    }
+
+#if defined(has_cpp_lib_charconv)
+    template<typename... Args>
+    void fill_by_std(Args&&... args) {
+        auto* ptr = std::to_chars(v_.data(), v_.data() + v_.size(), std::forward<Args>(args)...).ptr;
+        *ptr = '\0';
+        len_ = static_cast<unsigned>(ptr - v_.data());
+    }
+#endif
+
+ private:
+    unsigned len_;
+    std::array<char, MaxLength> v_;
+};
+
+//------------ int64_t ------------
+
+struct test_context_i64 {
+    int iter = 0;
+    std::array<int64_t, 1000> vals;
+    string_representation<256> s;
+    string_representation<256> s_ref;
+    int64_t val = 0;
+    int64_t val_roundtrip = 0;
+    int64_t val_roundtrip_ref = 0;
+};
 
 #if defined(_MSC_VER)
 #    define INT64_FMT_STRING "%lld"
@@ -1436,22 +1481,7 @@ const int brute_N = 5000;
 #    define INT64_FMT_STRING "%ld"
 #endif
 
-//------------ int64_t ------------
-
-struct test_context_i64 {
-    int iter = 0;
-    std::array<int64_t, 1000> vals;
-    std::array<char, 256> s_buf, s_buf_ref;
-    std::string_view s, s_ref;
-    int64_t val = 0;
-    int64_t val1 = 0;
-    int64_t val2 = 0;
-};
-
 void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::none) {
-    std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
-                                                        std::numeric_limits<int64_t>::max());
-
     struct grouping : std::numpunct<char> {
         char do_thousands_sep() const override { return '\''; }
         std::string do_grouping() const override { return "\1\2\3"; }
@@ -1462,110 +1492,56 @@ void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::n
     // 0 - success
     // 1 - int->string failure
     // 2 - string->int failure
-    auto test_func = [flags, loc](test_context_i64& ctx) {
+    const auto test_func = [flags, loc](test_context_i64& ctx) {
         for (int64_t val : ctx.vals) {
             ctx.val = val;
             if (flags != uxs::fmt_flags::none) {
-                ctx.s = std::string_view(
-                    ctx.s_buf.data(),
-                    uxs::to_chars(ctx.s_buf.data(), loc, val, uxs::fmt_opts{flags}) - ctx.s_buf.data());
+                ctx.s.fill_by_uxs(loc, val, uxs::fmt_opts{flags});
             } else {
-                ctx.s = std::string_view(ctx.s_buf.data(), uxs::to_chars(ctx.s_buf.data(), val) - ctx.s_buf.data());
+                ctx.s.fill_by_uxs(val);
             }
-            ctx.s_buf[ctx.s.size()] = '\0';
 
             if (!!(flags & uxs::fmt_flags::localize)) {
                 switch (flags & uxs::fmt_flags::base_field) {
-                    case uxs::fmt_flags::bin: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), loc, "{:Lb}", val) - ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::oct: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), loc, "{:Lo}", val) - ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::hex: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), loc, "{:Lx}", val) - ctx.s_buf_ref.data());
-                    } break;
-                    default: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), loc, "{:L}", val) - ctx.s_buf_ref.data());
-                    } break;
+                    case uxs::fmt_flags::bin: ctx.s_ref.fill_by_fmtlib(loc, fmt::runtime("{:Lb}"), val); break;
+                    case uxs::fmt_flags::oct: ctx.s_ref.fill_by_fmtlib(loc, fmt::runtime("{:Lo}"), val); break;
+                    case uxs::fmt_flags::hex: ctx.s_ref.fill_by_fmtlib(loc, fmt::runtime("{:Lx}"), val); break;
+                    default: ctx.s_ref.fill_by_fmtlib(loc, fmt::runtime("{:L}"), val); break;
                 }
             } else {
 #if defined(has_cpp_lib_charconv)
                 switch (flags & uxs::fmt_flags::base_field) {
-                    case uxs::fmt_flags::bin: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), val, 2).ptr -
-                                ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::oct: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), val, 8).ptr -
-                                ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::hex: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), val, 16).ptr -
-                                ctx.s_buf_ref.data());
-                    } break;
-                    default: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), val).ptr -
-                                ctx.s_buf_ref.data());
-                    } break;
+                    case uxs::fmt_flags::bin: ctx.s_ref.fill_by_std(val, 2); break;
+                    case uxs::fmt_flags::oct: ctx.s_ref.fill_by_std(val, 8); break;
+                    case uxs::fmt_flags::hex: ctx.s_ref.fill_by_std(val, 16); break;
+                    default: ctx.s_ref.fill_by_std(val); break;
                 }
 #else
                 switch (flags & uxs::fmt_flags::base_field) {
-                    case uxs::fmt_flags::bin: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:b}"), val) - ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::oct: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:o}"), val) - ctx.s_buf_ref.data());
-                    } break;
-                    case uxs::fmt_flags::hex: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:x}"), val) - ctx.s_buf_ref.data());
-                    } break;
-                    default: {
-                        ctx.s_ref = std::string_view(
-                            ctx.s_buf_ref.data(),
-                            fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{}"), val) - ctx.s_buf_ref.data());
-                    } break;
+                    case uxs::fmt_flags::bin: ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:b}"), val); break;
+                    case uxs::fmt_flags::oct: ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:o}"), val); break;
+                    case uxs::fmt_flags::hex: ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:x}"), val); break;
+                    default: ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{}"), val); break;
                 }
 #endif
             }
 
+            if (ctx.s.str() != ctx.s_ref.str()) { return 1; }
+
             if (flags == uxs::fmt_flags::none) {
-                ctx.val1 = 0;
-                ctx.val2 = 0;
-                if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
+                ctx.val_roundtrip = 0;
+                ctx.val_roundtrip_ref = 0;
+                if (uxs::from_string_v(ctx.s, ctx.val_roundtrip) !=
+                    uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                     return 2;
                 }
 #if defined(has_cpp_lib_charconv)
-                std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val2);
+                std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val_roundtrip_ref);
 #else
-                std::sscanf(ctx.s.data(), INT64_FMT_STRING, &ctx.val2);
+                std::sscanf(ctx.s.data(), INT64_FMT_STRING, &ctx.val_roundtrip_ref);
 #endif
-                if (ctx.val1 != ctx.val2 || ctx.val1 != ctx.val) { return 2; }
+                if (ctx.val_roundtrip != ctx.val_roundtrip_ref || ctx.val_roundtrip != ctx.val) { return 2; }
             }
-
-            if (ctx.s != ctx.s_ref) { return 1; }
         }
 
         return 0;
@@ -1577,21 +1553,26 @@ void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::n
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", ctx.s_ref);
         if (result == 2) {
-            uxs::println("       src = {}", std::to_string(ctx.val));
-            uxs::println("    parsed = {}", std::to_string(ctx.val1));
-            uxs::println("ref parsed = {}", std::to_string(ctx.val2));
+            uxs::println("          val = {}", fmt::format("{}", ctx.val));
+            uxs::println("    roundtrip = {}", fmt::format("{}", ctx.val_roundtrip));
+            uxs::println("ref roundtrip = {}", fmt::format("{}", ctx.val_roundtrip_ref));
         }
         return false;
     };
 
-    auto ctx = est::make_unique<test_context_i64[]>(g_proc_num);
-    util::not_relocatable_vector<util::future<int>> futures(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
+                                                        std::numeric_limits<int64_t>::max());
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    auto ctx = est::make_unique<test_context_i64[]>(settings.proc_num);
+    util::not_relocatable_vector<util::future<int>> futures(settings.proc_num);
+
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -1599,9 +1580,9 @@ void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::n
 
         unsigned proc = static_cast<unsigned>(futures.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = futures[proc].try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -1619,7 +1600,7 @@ void bruteforce_integer(int iter_count, uxs::fmt_flags flags = uxs::fmt_flags::n
     }
 
     thread_pool.acquire_semaphore(0);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
+    for (unsigned proc = 0; proc < settings.proc_num; ++proc) {
         const int result = futures[proc].get();
         if (result != 0) { VERIFY(report_error(result, ctx[proc])); }
     }
@@ -1660,34 +1641,40 @@ ADD_TEST_CASE("1-bruteforce", "int64_t <-> string (hex with locale)", []() {
 
 //------------ float & double: fixed format ------------
 
-#if defined(NDEBUG)
-const bool is_debug = false;
-#else   // defined(NDEBUG)
-const bool is_debug = true;
-#endif  // defined(NDEBUG)
-
 template<typename Ty>
 struct test_context_fp {
     int iter = 0;
     uint64_t mantissa = 0;
     int sign = 0, prec = 0, k = 0, exp = 0;
-    uint64_t uval = 0;
-    std::array<char, 1024> s_buf, s_buf_ref;
-    std::string_view s, s_ref;
+    string_representation<1024> s;
+    string_representation<1024> s_ref;
     Ty val = 0;
-    Ty val1 = 0;
-    Ty val2 = 0;
+    Ty val_roundtrip = 0;
+    Ty val_roundtrip_ref = 0;
 };
+
+int count_significant_digits(std::string_view s) {
+    if (s[0] == '-') { s = s.substr(1); }
+
+    int n_digs = 0;
+    for (auto p = s.begin(); p != s.end(); ++p) {  // NOLINT(readability-qualified-auto)
+        if (*p >= '0' && *p <= '9') {
+            if (*p >= '1' || n_digs > 0) { ++n_digs; }
+        } else if (*p != '.') {
+            break;
+        }
+    }
+
+    return n_digs;
+}
 
 template<typename Ty>
 void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
-    static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
-    static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
-    static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
-    static const int default_prec = std::is_same<Ty, double>::value ? 17 : 9;
+    static const int bits = sizeof(Ty) == 8 ? 52 : 23;
+    static const int sign_bit = sizeof(Ty) == 8 ? 63 : 31;
+    static const int pow_bias = sizeof(Ty) == 8 ? 1023 : 127;
+    static const int default_prec = sizeof(Ty) == 8 ? 17 : 9;
     static const int max_prec = 30;
-
-    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
 
     int N_err = 1;
 
@@ -1702,82 +1689,56 @@ void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
     // 0 - success
     // 1 - float->string failure
     // 2 - string->float failure
-    auto test_func = [use_locale, loc](test_context_fp<Ty>& ctx) {
+    const auto test_func = [use_locale, loc](test_context_fp<Ty>& ctx) {
         for (ctx.k = 0; ctx.k <= 140; ++ctx.k) {
             ctx.exp = pow_bias - 70 + ctx.k;
-            ctx.uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
-                       (static_cast<uint64_t>(ctx.sign) << sign_bit);
-            ctx.val = bit_cast<Ty>(
-                static_cast<std::conditional_t<std::is_same<Ty, float>::value, uint32_t, uint64_t>>(ctx.uval));
+            const uint64_t uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
+                                  (static_cast<uint64_t>(ctx.sign) << sign_bit);
+            ctx.val = bit_cast<Ty>(static_cast<std::conditional_t<sizeof(Ty) == 4, uint32_t, uint64_t>>(uval));
             for (ctx.prec = max_prec; ctx.prec >= 0; --ctx.prec) {
                 if (use_locale) {
-                    ctx.s = std::string_view(
-                        ctx.s_buf.data(),
-                        uxs::to_chars(ctx.s_buf.data(), loc, ctx.val,
-                                      uxs::fmt_opts{uxs::fmt_flags::fixed | uxs::fmt_flags::localize, ctx.prec}) -
-                            ctx.s_buf.data());
-                    ctx.s_buf[ctx.s.size()] = '\0';
-
-                    ctx.s_ref = std::string_view(
-                        ctx.s_buf_ref.data(), fmt::format_to(ctx.s_buf_ref.data(), loc, "{:.{}Lf}", ctx.val, ctx.prec) -
-                                                  ctx.s_buf_ref.data());
+                    ctx.s.fill_by_uxs(loc, ctx.val,
+                                      uxs::fmt_opts{uxs::fmt_flags::fixed | uxs::fmt_flags::localize, ctx.prec});
                 } else {
-                    ctx.s = std::string_view(
-                        ctx.s_buf.data(),
-                        uxs::to_chars(ctx.s_buf.data(), ctx.val, uxs::fmt_opts{uxs::fmt_flags::fixed, ctx.prec}) -
-                            ctx.s_buf.data());
-                    ctx.s_buf[ctx.s.size()] = '\0';
+                    ctx.s.fill_by_uxs(ctx.val, uxs::fmt_opts{uxs::fmt_flags::fixed, ctx.prec});
+                }
 
-                    std::string_view s_pos = ctx.s;
-                    if (s_pos[0] == '-') { s_pos = s_pos.substr(1); }
-
-                    int n_digs = static_cast<int>(s_pos.size());
-                    if (s_pos[0] == '0') {
-                        n_digs = ctx.prec;
-                        if (n_digs > 1) {
-                            auto p = s_pos.begin() + 2;
-                            while (p != s_pos.end() && *p == '0') {
-                                ++p;
-                                --n_digs;
-                            }
-                        }
-                    } else if (std::find(s_pos.begin(), s_pos.end(), '.') != s_pos.end()) {
-                        --n_digs;
-                    }
-
+                if (use_locale) {
+                    ctx.s_ref.fill_by_fmtlib(loc, fmt::runtime("{:.{}Lf}"), ctx.val, ctx.prec);
+                } else {
 #if defined(has_to_chars_implementation_for_floats)
-                    ctx.s_ref = std::string_view(
-                        ctx.s_buf_ref.data(),
-                        std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), ctx.val,
-                                      std::chars_format::fixed, ctx.prec)
-                                .ptr -
-                            ctx.s_buf_ref.data());
+                    ctx.s_ref.fill_by_std(ctx.val, std::chars_format::fixed, ctx.prec);
 #else
-                    ctx.s_ref = std::string_view(
-                        ctx.s_buf_ref.data(),
-                        fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:.{}f}"), ctx.val, ctx.prec) -
-                            ctx.s_buf_ref.data());
+                    ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:.{}f}"), ctx.val, ctx.prec);
 #endif
+                }
 
-                    ctx.val1 = 0;
-                    ctx.val2 = 0;
-                    if (uxs::from_string_v(ctx.s, ctx.val1) !=
+                if (ctx.s.str() != ctx.s_ref.str()) { return 1; }
+
+                if (!use_locale) {
+                    ctx.val_roundtrip = 0;
+                    ctx.val_roundtrip_ref = 0;
+                    if (uxs::from_string_v(ctx.s, ctx.val_roundtrip) !=
                         uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                         return 2;
                     }
+
 #if defined(has_from_chars_implementation_for_floats)
-                    auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val2);
+                    auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val_roundtrip_ref);
                     if (result.ec == std::errc::result_out_of_range) {
-                        ctx.val2 = std::numeric_limits<Ty>::infinity();
-                        if (*ctx.s.data() == '-') { ctx.val2 = -ctx.val2; }
+                        ctx.val_roundtrip_ref = std::numeric_limits<Ty>::infinity();
+                        if (ctx.s[0] == '-') { ctx.val_roundtrip_ref = -ctx.val_roundtrip_ref; }
                     }
 #else
-                    std::sscanf(ctx.s.data(), std::is_same<Ty, double>::value ? "%lf" : "%f", &ctx.val2);
+                    std::sscanf(ctx.s.data(), sizeof(Ty) == 8 ? "%lf" : "%f", &ctx.val_roundtrip_ref);
 #endif
-                    if (ctx.val1 != ctx.val2 || (n_digs >= default_prec && ctx.val1 != ctx.val)) { return 2; }
-                }
 
-                if (ctx.s != ctx.s_ref) { return 1; }
+                    const int n_digs = count_significant_digits(ctx.s);
+                    if (ctx.val_roundtrip != ctx.val_roundtrip_ref ||
+                        (n_digs >= default_prec && ctx.val_roundtrip != ctx.val)) {
+                        return 2;
+                    }
+                }
             }
         }
 
@@ -1790,33 +1751,37 @@ void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", ctx.s_ref);
         if (result == 2) {
-            uxs::println("       src = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
-            uxs::println("    parsed = {}", fmt::format("{:.{}e}", ctx.val1, default_prec - 1));
-            uxs::println("ref parsed = {}", fmt::format("{:.{}e}", ctx.val2, default_prec - 1));
+            uxs::println("          val = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
+            uxs::println("    roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip, default_prec - 1));
+            uxs::println("ref roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip_ref, default_prec - 1));
         }
         uxs::println("-------------------------");
-        uxs::println("mantissa = {};", ctx.uval & ((1ULL << bits) - 1));
-        uxs::println("exp = {} + {};", ctx.exp - pow_bias, pow_bias);
+        uxs::println("mantissa = {}", ctx.mantissa);
+        uxs::println("exp = {} + {}", ctx.exp - pow_bias, pow_bias);
         return --N_err > 0;
     };
 
-    auto ctx = est::make_unique<test_context_fp<Ty>[]>(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+
+    auto ctx = est::make_unique<test_context_fp<Ty>[]>(settings.proc_num);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
         }
 
         uint64_t mantissa = 0;
-        if (!is_debug && std::is_same<Ty, float>::value) {
+        if (!is_debug && sizeof(Ty) == 4) {
             mantissa = iter & ((1ULL << bits) - 1);
         } else if (iter > 0) {
             if (iter <= bits) {
@@ -1830,9 +1795,9 @@ void bruteforce_fp_fixed(int iter_count, bool use_locale = false) {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -1874,70 +1839,62 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (fixed with locale)"
 
 template<typename Ty>
 void bruteforce_fp_sci(int iter_count, bool general) {
-    static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
-    static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
-    static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
-    static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
-    static const int default_prec = std::is_same<Ty, double>::value ? 17 : 9;
+    static const int bits = sizeof(Ty) == 8 ? 52 : 23;
+    static const int sign_bit = sizeof(Ty) == 8 ? 63 : 31;
+    static const int pow_max = sizeof(Ty) == 8 ? 2047 : 255;
+    static const int pow_bias = sizeof(Ty) == 8 ? 1023 : 127;
+    static const int default_prec = sizeof(Ty) == 8 ? 17 : 9;
     static const int max_prec = 30;
-
-    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
 
     int N_err = 1;
 
     // 0 - success
     // 1 - float->string failure
     // 2 - string->float failure
-    auto test_func = [general](test_context_fp<Ty>& ctx) {
+    const auto test_func = [general](test_context_fp<Ty>& ctx) {
         for (ctx.k = 0; ctx.k < pow_max; ++ctx.k) {
             ctx.exp = ctx.k;
-            ctx.uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
-                       (static_cast<uint64_t>(ctx.sign) << sign_bit);
-            ctx.val = bit_cast<Ty>(
-                static_cast<std::conditional_t<std::is_same<Ty, float>::value, uint32_t, uint64_t>>(ctx.uval));
+            const uint64_t uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
+                                  (static_cast<uint64_t>(ctx.sign) << sign_bit);
+            ctx.val = bit_cast<Ty>(static_cast<std::conditional_t<sizeof(Ty) == 4, uint32_t, uint64_t>>(uval));
             for (int prec = max_prec; prec > 0; --prec) {
                 ctx.prec = prec - (general ? 0 : 1);
-                ctx.s = std::string_view(
-                    ctx.s_buf.data(),
-                    uxs::to_chars(
-                        ctx.s_buf.data(), ctx.val,
-                        uxs::fmt_opts{general ? uxs::fmt_flags::general : uxs::fmt_flags::scientific, ctx.prec}) -
-                        ctx.s_buf.data());
-                ctx.s_buf[ctx.s.size()] = '\0';
+                ctx.s.fill_by_uxs(
+                    ctx.val, uxs::fmt_opts{general ? uxs::fmt_flags::general : uxs::fmt_flags::scientific, ctx.prec});
 
 #if defined(has_to_chars_implementation_for_floats)
-                ctx.s_ref = std::string_view(
-                    ctx.s_buf_ref.data(),
-                    std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(), ctx.val,
-                                  general ? std::chars_format::general : std::chars_format::scientific, ctx.prec)
-                            .ptr -
-                        ctx.s_buf_ref.data());
+                ctx.s_ref.fill_by_std(ctx.val, general ? std::chars_format::general : std::chars_format::scientific,
+                                      ctx.prec);
 #else
-                ctx.s_ref = std::string_view(
-                    ctx.s_buf_ref.data(),
-                    (general ? fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:.{}g}"), ctx.val, ctx.prec) :
-                               fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:.{}e}"), ctx.val, ctx.prec)) -
-                        ctx.s_buf_ref.data());
+                if (general) {
+                    ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:.{}g}"), ctx.val, ctx.prec);
+                } else {
+                    ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:.{}e}"), ctx.val, ctx.prec);
+                }
 #endif
 
-                ctx.val1 = 0;
-                ctx.val2 = 0;
-                if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
+                if (ctx.s.str() != ctx.s_ref.str()) { return 1; }
+
+                ctx.val_roundtrip = 0;
+                ctx.val_roundtrip_ref = 0;
+                if (uxs::from_string_v(ctx.s, ctx.val_roundtrip) !=
+                    uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                     return 2;
                 }
 #if defined(has_from_chars_implementation_for_floats)
-                auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val2);
+                auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val_roundtrip_ref);
                 if (result.ec == std::errc::result_out_of_range) {
-                    ctx.val2 = std::numeric_limits<Ty>::infinity();
-                    if (*ctx.s.data() == '-') { ctx.val2 = -ctx.val2; }
+                    ctx.val_roundtrip_ref = std::numeric_limits<Ty>::infinity();
+                    if (ctx.s[0] == '-') { ctx.val_roundtrip_ref = -ctx.val_roundtrip_ref; }
                 }
 #else
-                std::sscanf(ctx.s.data(), std::is_same<Ty, double>::value ? "%lf" : "%f", &ctx.val2);
+                std::sscanf(ctx.s.data(), sizeof(Ty) == 8 ? "%lf" : "%f", &ctx.val_roundtrip_ref);
 #endif
-                if (ctx.val1 != ctx.val2 || (prec >= default_prec && ctx.val1 != ctx.val)) { return 2; }
+                if (ctx.val_roundtrip != ctx.val_roundtrip_ref ||
+                    (prec >= default_prec && ctx.val_roundtrip != ctx.val)) {
+                    return 2;
+                }
             }
-
-            if (ctx.s != ctx.s_ref) { return 1; }
         }
 
         return 0;
@@ -1949,33 +1906,37 @@ void bruteforce_fp_sci(int iter_count, bool general) {
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", ctx.s_ref);
         if (result == 2) {
-            uxs::println("       src = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
-            uxs::println("    parsed = {}", fmt::format("{:.{}e}", ctx.val1, default_prec - 1));
-            uxs::println("ref parsed = {}", fmt::format("{:.{}e}", ctx.val2, default_prec - 1));
+            uxs::println("          val = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
+            uxs::println("    roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip, default_prec - 1));
+            uxs::println("ref roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip_ref, default_prec - 1));
         }
         uxs::println("-------------------------");
-        uxs::println("mantissa = {};", ctx.uval & ((1ULL << bits) - 1));
+        uxs::println("mantissa = {};", ctx.mantissa);
         uxs::println("exp = {} + {};", ctx.exp - pow_bias, pow_bias);
         return --N_err > 0;
     };
 
-    auto ctx = est::make_unique<test_context_fp<Ty>[]>(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+
+    auto ctx = est::make_unique<test_context_fp<Ty>[]>(settings.proc_num);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
         }
 
         uint64_t mantissa = 0;
-        if (!is_debug && std::is_same<Ty, float>::value) {
+        if (!is_debug && sizeof(Ty) == 4) {
             mantissa = iter & ((1ULL << bits) - 1);
         } else if (iter > 0) {
             if (iter <= bits) {
@@ -1989,9 +1950,9 @@ void bruteforce_fp_sci(int iter_count, bool general) {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -2039,44 +2000,32 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (general)", []() {
 
 template<typename Ty>
 void bruteforce_fp_hex(int iter_count) {
-    static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
-    static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
-    static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
-    static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
+    static const int bits = sizeof(Ty) == 8 ? 52 : 23;
+    static const int sign_bit = sizeof(Ty) == 8 ? 63 : 31;
+    static const int pow_max = sizeof(Ty) == 8 ? 2047 : 255;
+    static const int pow_bias = sizeof(Ty) == 8 ? 1023 : 127;
     static const int max_prec = 20;
-
-    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
 
     int N_err = 1;
 
     // 0 - success
     // 1 - float->string failure
     // 2 - string->float failure
-    auto test_func = [](test_context_fp<Ty>& ctx) {
+    const auto test_func = [](test_context_fp<Ty>& ctx) {
         for (ctx.k = 0; ctx.k < pow_max; ++ctx.k) {
             ctx.exp = ctx.k;
-            ctx.uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
-                       (static_cast<uint64_t>(ctx.sign) << sign_bit);
-            ctx.val = bit_cast<Ty>(
-                static_cast<std::conditional_t<std::is_same<Ty, float>::value, uint32_t, uint64_t>>(ctx.uval));
+            const uint64_t uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
+                                  (static_cast<uint64_t>(ctx.sign) << sign_bit);
+            ctx.val = bit_cast<Ty>(static_cast<std::conditional_t<sizeof(Ty) == 4, uint32_t, uint64_t>>(uval));
             for (int prec = max_prec; prec > 0; --prec) {
                 ctx.prec = prec - 2;
-                ctx.s = std::string_view(ctx.s_buf.data(), uxs::to_chars(ctx.s_buf.data(), ctx.val,
-                                                                         uxs::fmt_opts{uxs::fmt_flags::hex, ctx.prec}) -
-                                                               ctx.s_buf.data());
-                ctx.s_buf[ctx.s.size()] = '\0';
-
-                ctx.s_ref = std::string_view(
-                    ctx.s_buf_ref.data(),
-                    (ctx.prec >= 0 ? std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(),
-                                                   ctx.val, std::chars_format::hex, ctx.prec)
-                                         .ptr :
-                                     std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(),
-                                                   ctx.val, std::chars_format::hex)
-                                         .ptr) -
-                        ctx.s_buf_ref.data());
-
-                if (ctx.s != ctx.s_ref) { return 1; }
+                ctx.s.fill_by_uxs(ctx.val, uxs::fmt_opts{uxs::fmt_flags::hex, ctx.prec});
+                if (ctx.prec >= 0) {
+                    ctx.s_ref.fill_by_std(ctx.val, std::chars_format::hex, ctx.prec);
+                } else {
+                    ctx.s_ref.fill_by_std(ctx.val, std::chars_format::hex);
+                }
+                if (ctx.s.str() != ctx.s_ref.str()) { return 1; }
             }
         }
 
@@ -2090,28 +2039,32 @@ void bruteforce_fp_hex(int iter_count) {
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", ctx.s_ref);
         uxs::println("-------------------------");
-        uxs::println("mantissa = {};", ctx.uval & ((1ULL << bits) - 1));
-        uxs::println("exp = {} + {};", ctx.exp - pow_bias, pow_bias);
+        uxs::println("mantissa = {}", ctx.mantissa);
+        uxs::println("exp = {} + {}", ctx.exp - pow_bias, pow_bias);
         return --N_err > 0;
     };
 
-    auto ctx = est::make_unique<test_context_fp<Ty>[]>(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+
+    auto ctx = est::make_unique<test_context_fp<Ty>[]>(settings.proc_num);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
         }
 
         uint64_t mantissa = 0;
-        if (!is_debug && std::is_same<Ty, float>::value) {
+        if (!is_debug && sizeof(Ty) == 4) {
             mantissa = iter & ((1ULL << bits) - 1);
         } else if (iter > 0) {
             if (iter <= bits) {
@@ -2125,9 +2078,9 @@ void bruteforce_fp_hex(int iter_count) {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -2167,44 +2120,41 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (hex)", []() {
 
 template<typename Ty>
 void bruteforce_fp_roundtrip(int iter_count) {
-    static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
-    static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
-    static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
-    static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
-    static const int default_prec = std::is_same<Ty, double>::value ? 17 : 9;
-
-    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+    static const int bits = sizeof(Ty) == 8 ? 52 : 23;
+    static const int sign_bit = sizeof(Ty) == 8 ? 63 : 31;
+    static const int pow_max = sizeof(Ty) == 8 ? 2047 : 255;
+    static const int pow_bias = sizeof(Ty) == 8 ? 1023 : 127;
+    static const int default_prec = sizeof(Ty) == 8 ? 17 : 9;
 
     int N_err = 1;
 
     // 0 - success
     // 1 - float->string failure
     // 2 - string->float failure
-    auto test_func = [](test_context_fp<Ty>& ctx) {
+    const auto test_func = [](test_context_fp<Ty>& ctx) {
         for (ctx.k = 0; ctx.k < pow_max; ++ctx.k) {
             ctx.exp = ctx.k;
-            ctx.uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
-                       (static_cast<uint64_t>(ctx.sign) << sign_bit);
-            ctx.val = bit_cast<Ty>(
-                static_cast<std::conditional_t<std::is_same<Ty, float>::value, uint32_t, uint64_t>>(ctx.uval));
-            ctx.s = std::string_view(ctx.s_buf.data(), uxs::to_chars(ctx.s_buf.data(), ctx.val) - ctx.s_buf.data());
-            ctx.s_buf[ctx.s.size()] = '\0';
+            const uint64_t uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
+                                  (static_cast<uint64_t>(ctx.sign) << sign_bit);
+            ctx.val = bit_cast<Ty>(static_cast<std::conditional_t<sizeof(Ty) == 4, uint32_t, uint64_t>>(uval));
+            ctx.s.fill_by_uxs(ctx.val);
 
-            ctx.val1 = 0;
-            ctx.val2 = 0;
-            if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
+            ctx.val_roundtrip = 0;
+            ctx.val_roundtrip_ref = 0;
+            if (uxs::from_string_v(ctx.s, ctx.val_roundtrip) !=
+                uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                 return 2;
             }
 #if defined(has_from_chars_implementation_for_floats)
-            auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val2);
+            auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val_roundtrip_ref);
             if (result.ec == std::errc::result_out_of_range) {
-                ctx.val2 = std::numeric_limits<Ty>::infinity();
-                if (*ctx.s.data() == '-') { ctx.val2 = -ctx.val2; }
+                ctx.val_roundtrip_ref = std::numeric_limits<Ty>::infinity();
+                if (ctx.s[0] == '-') { ctx.val_roundtrip_ref = -ctx.val_roundtrip_ref; }
             }
 #else
-            std::sscanf(ctx.s.data(), std::is_same<Ty, double>::value ? "%lf" : "%f", &ctx.val2);
+            std::sscanf(ctx.s.data(), sizeof(Ty) == 8 ? "%lf" : "%f", &ctx.val_roundtrip_ref);
 #endif
-            if (ctx.val1 != ctx.val2 || ctx.val1 != ctx.val) { return 2; }
+            if (ctx.val_roundtrip != ctx.val_roundtrip_ref || ctx.val_roundtrip != ctx.val) { return 2; }
         }
 
         return 0;
@@ -2216,33 +2166,37 @@ void bruteforce_fp_roundtrip(int iter_count) {
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", fmt::format("{}", ctx.val));
         if (result == 2) {
-            uxs::println("       src = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
-            uxs::println("    parsed = {}", fmt::format("{:.{}e}", ctx.val1, default_prec - 1));
-            uxs::println("ref parsed = {}", fmt::format("{:.{}e}", ctx.val2, default_prec - 1));
+            uxs::println("          val = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
+            uxs::println("    roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip, default_prec - 1));
+            uxs::println("ref roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip_ref, default_prec - 1));
         }
         uxs::println("-------------------------");
-        uxs::println("mantissa = {};", ctx.uval & ((1ULL << bits) - 1));
-        uxs::println("exp = {} + {};", ctx.exp - pow_bias, pow_bias);
+        uxs::println("mantissa = {}", ctx.mantissa);
+        uxs::println("exp = {} + {}", ctx.exp - pow_bias, pow_bias);
         return --N_err > 0;
     };
 
-    auto ctx = est::make_unique<test_context_fp<Ty>[]>(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+
+    auto ctx = est::make_unique<test_context_fp<Ty>[]>(settings.proc_num);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
         }
 
         uint64_t mantissa = 0;
-        if (!is_debug && std::is_same<Ty, float>::value) {
+        if (!is_debug && sizeof(Ty) == 4) {
             mantissa = iter & ((1ULL << bits) - 1);
         } else if (iter > 0) {
             if (iter <= bits) {
@@ -2256,9 +2210,9 @@ void bruteforce_fp_roundtrip(int iter_count) {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -2288,7 +2242,7 @@ ADD_TEST_CASE("1-bruteforce", "float <-> string conversion (roundtrip)", []() {
     return 0;
 });
 ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (roundtrip)", []() {
-    bruteforce_fp_roundtrip<double>(is_debug ? 100 * brute_N : 500 * brute_N);
+    bruteforce_fp_roundtrip<double>(!is_debug ? 500 * brute_N : 100 * brute_N);
     return 0;
 });
 
@@ -2296,62 +2250,50 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (roundtrip)", []() {
 
 template<typename Ty>
 void bruteforce_fp_big_prec(int iter_count) {
-    static const int bits = std::is_same<Ty, double>::value ? 52 : 23;
-    static const int sign_bit = std::is_same<Ty, double>::value ? 63 : 31;
-    static const int pow_max = std::is_same<Ty, double>::value ? 2047 : 255;
-    static const int pow_bias = std::is_same<Ty, double>::value ? 1023 : 127;
-    static const int default_prec = std::is_same<Ty, double>::value ? 17 : 9;
-
-    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
-    std::uniform_int_distribution<int> prec_distrib(18, std::is_same<Ty, double>::value ? 800 : 120);
+    static const int bits = sizeof(Ty) == 8 ? 52 : 23;
+    static const int sign_bit = sizeof(Ty) == 8 ? 63 : 31;
+    static const int pow_max = sizeof(Ty) == 8 ? 2047 : 255;
+    static const int pow_bias = sizeof(Ty) == 8 ? 1023 : 127;
+    static const int default_prec = sizeof(Ty) == 8 ? 17 : 9;
 
     int N_err = 1;
 
     // 0 - success
     // 1 - float->string failure
     // 2 - string->float failure
-    auto test_func = [](test_context_fp<Ty>& ctx) {
+    const auto test_func = [](test_context_fp<Ty>& ctx) {
         for (ctx.k = 0; ctx.k < pow_max; ++ctx.k) {
             ctx.exp = ctx.k;
-            ctx.uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
-                       (static_cast<uint64_t>(ctx.sign) << sign_bit);
-            ctx.val = bit_cast<Ty>(
-                static_cast<std::conditional_t<std::is_same<Ty, float>::value, uint32_t, uint64_t>>(ctx.uval));
-            ctx.s = std::string_view(ctx.s_buf.data(), uxs::to_chars(ctx.s_buf.data(), ctx.val,
-                                                                     uxs::fmt_opts{uxs::fmt_flags::general, ctx.prec}) -
-                                                           ctx.s_buf.data());
-            ctx.s_buf[ctx.s.size()] = '\0';
+            const uint64_t uval = ctx.mantissa | (static_cast<uint64_t>(ctx.exp) << bits) |
+                                  (static_cast<uint64_t>(ctx.sign) << sign_bit);
+            ctx.val = bit_cast<Ty>(static_cast<std::conditional_t<sizeof(Ty) == 4, uint32_t, uint64_t>>(uval));
+            ctx.s.fill_by_uxs(ctx.val, uxs::fmt_opts{uxs::fmt_flags::general, ctx.prec});
 
 #if defined(has_to_chars_implementation_for_floats)
-            ctx.s_ref = std::string_view(
-                ctx.s_buf_ref.data(), std::to_chars(ctx.s_buf_ref.data(), ctx.s_buf_ref.data() + ctx.s_buf_ref.size(),
-                                                    ctx.val, std::chars_format::general, ctx.prec)
-                                              .ptr -
-                                          ctx.s_buf_ref.data());
+            ctx.s_ref.fill_by_std(ctx.val, std::chars_format::general, ctx.prec);
 #else
-            ctx.s_ref = std::string_view(
-                ctx.s_buf_ref.data(),
-                fmt::format_to(ctx.s_buf_ref.data(), FMT_COMPILE("{:.{}g}"), ctx.val, ctx.prec) - ctx.s_buf_ref.data());
+            ctx.s_ref.fill_by_fmtlib(FMT_COMPILE("{:.{}g}"), ctx.val, ctx.prec);
 #endif
 
-            ctx.val1 = 0;
-            ctx.val2 = 0;
-            if (uxs::from_string_v(ctx.s, ctx.val1) != uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
+            if (ctx.s.str() != ctx.s_ref.str()) { return 1; }
+
+            ctx.val_roundtrip = 0;
+            ctx.val_roundtrip_ref = 0;
+            if (uxs::from_string_v(ctx.s, ctx.val_roundtrip) !=
+                uxs::from_string_result{ctx.s.size(), uxs::sconv_errc::ok}) {
                 return 2;
             }
 #if defined(has_from_chars_implementation_for_floats)
-            auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val2);
+            auto result = std::from_chars(ctx.s.data(), ctx.s.data() + ctx.s.size(), ctx.val_roundtrip_ref);
             if (result.ec == std::errc::result_out_of_range) {
-                ctx.val2 = std::numeric_limits<Ty>::infinity();
-                if (*ctx.s.data() == '-') { ctx.val2 = -ctx.val2; }
+                ctx.val_roundtrip_ref = std::numeric_limits<Ty>::infinity();
+                if (ctx.s[0] == '-') { ctx.val_roundtrip_ref = -ctx.val_roundtrip_ref; }
             }
 #else
-            std::sscanf(ctx.s.data(), std::is_same<Ty, double>::value ? "%lf" : "%f", &ctx.val2);
+            std::sscanf(ctx.s.data(), sizeof(Ty) == 8 ? "%lf" : "%f", &ctx.val_roundtrip_ref);
 #endif
             assert(ctx.prec >= default_prec);
-            if (ctx.val1 != ctx.val2 || ctx.val1 != ctx.val) { return 2; }
-
-            if (ctx.s != ctx.s_ref) { return 1; }
+            if (ctx.val_roundtrip != ctx.val_roundtrip_ref || ctx.val_roundtrip != ctx.val) { return 2; }
         }
 
         return 0;
@@ -2363,26 +2305,31 @@ void bruteforce_fp_big_prec(int iter_count) {
         uxs::println("result = {}", ctx.s);
         uxs::println("   ref = {}", ctx.s_ref);
         if (result == 2) {
-            uxs::println("       src = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
-            uxs::println("    parsed = {}", fmt::format("{:.{}e}", ctx.val1, default_prec - 1));
-            uxs::println("ref parsed = {}", fmt::format("{:.{}e}", ctx.val2, default_prec - 1));
+            uxs::println("          val = {}", fmt::format("{:.{}e}", ctx.val, default_prec - 1));
+            uxs::println("    roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip, default_prec - 1));
+            uxs::println("ref roundtrip = {}", fmt::format("{:.{}e}", ctx.val_roundtrip_ref, default_prec - 1));
         }
         uxs::println("-------------------------");
-        uxs::println("mantissa = {};", ctx.uval & ((1ULL << bits) - 1));
-        uxs::println("exp = {} + {};", ctx.exp - pow_bias, pow_bias);
+        uxs::println("mantissa = {}", ctx.mantissa);
+        uxs::println("exp = {} + {}", ctx.exp - pow_bias, pow_bias);
         return --N_err > 0;
     };
 
-    auto ctx = est::make_unique<test_context_fp<Ty>[]>(g_proc_num);
+    const auto& settings = get_settings();
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<uint64_t> distribution(5, (1ULL << bits) - 2);
+    std::uniform_int_distribution<int> prec_distrib(18, sizeof(Ty) == 8 ? 800 : 120);
+
+    auto ctx = est::make_unique<test_context_fp<Ty>[]>(settings.proc_num);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(settings.proc_num);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", settings.proc_num);
+    thread_pool.set_semaphore(settings.proc_num);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -2401,9 +2348,9 @@ void bruteforce_fp_big_prec(int iter_count) {
 
         unsigned proc = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
+        if (proc == settings.proc_num) {
             thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
+            for (proc = 0; proc < settings.proc_num; ++proc) {
                 auto result = work_items[proc].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[proc])) { break; }
@@ -2442,42 +2389,29 @@ ADD_TEST_CASE("1-bruteforce", "double <-> string conversion (general, 18-800 pre
 // Performance tests
 
 const int perf_N_secs = 5;
-const size_t perf_data_set_size = 10000;
+const unsigned perf_data_set_size = 10000;
 
 //------------ int64_t -> string ------------
 
 template<typename Func>
 int perf_int64_to_string(const Func& fn, int n_secs) {
-    std::array<char, 128> buf;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
                                                         std::numeric_limits<int64_t>::max());
 
     std::vector<int64_t> v;
     v.resize(perf_data_set_size);
-    for (int64_t& val : v) {
-        val = distribution(generator);
-        const size_t len = fn(buf.data(), buf.data() + buf.size(), val);
-        VERIFY(uxs::from_string<int64_t>(std::string_view{buf.data(), len}) == val);
-    }
+    for (int64_t& val : v) { val = distribution(generator); }
 
-    size_t len = 0;
-    int64_t duration = 0;
-    int subloops_count = 0;
-    const auto start0 = curr_clock_t::now();
-    do {
-        for (int64_t val : v) { len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val)); }
-        const auto start = curr_clock_t::now();
-        ++subloops_count;
-        duration = as_ns_duration(start - start0);
-    } while (duration < 100000000);
-    const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
-    const auto start = curr_clock_t::now();
-    for (int i = 0; i < loop_count; ++i) {
-        for (int64_t val : v) { len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val)); }
-    }
-    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                       (loop_count * perf_data_set_size)) :
-                      0;
+    int64_t len = 0;
+    std::array<char, 32> buf;
+    const auto test_func = [&fn, &v, &buf, &len]() {
+        for (int64_t val : v) { len = std::max<int64_t>(len, fn(buf.data(), buf.data() + buf.size(), val)); }
+    };
+
+    const int result = static_cast<int>(measure_performance(n_secs, test_func) / perf_data_set_size);
+    use_variable(len);
+    return result;
 }
 
 ADD_TEST_CASE("2-perf", "int64_t -> string", ([]() { return perf_int64_to_string(uxs_to_chars_int64, perf_N_secs); }));
@@ -2503,37 +2437,25 @@ ADD_TEST_CASE("2-perf", "<std::format_to> int64_t -> string",
 
 template<typename Func>
 int perf_string_to_int64(const Func& fn, int n_secs) {
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int64_t> distribution(std::numeric_limits<int64_t>::min(),
                                                         std::numeric_limits<int64_t>::max());
 
-    std::vector<std::string> v;
+    std::vector<string_representation<32>> v;
     v.resize(perf_data_set_size);
-    for (auto& s : v) { s = uxs::to_string(distribution(generator)); }
+    for (auto& s : v) { s.fill_by_uxs(distribution(generator)); }
 
-    size_t len = 0;
-    int64_t duration = 0;
-    int subloops_count = 0;
-    const auto start0 = curr_clock_t::now();
-    do {
+    int64_t len = 0;
+    const auto test_func = [&fn, &v, &len]() {
         for (const auto& s : v) {
             int64_t val = 0;
-            len = std::max<size_t>(len, fn(s, val));
+            len = std::max<int64_t>(len, fn(s, val));
         }
-        const auto start = curr_clock_t::now();
-        ++subloops_count;
-        duration = as_ns_duration(start - start0);
-    } while (duration < 100000000);
-    const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
-    const auto start = curr_clock_t::now();
-    for (int i = 0; i < loop_count; ++i) {
-        for (const auto& s : v) {
-            int64_t val = 0;
-            len = std::max<size_t>(len, fn(s, val));
-        }
-    }
-    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                       (loop_count * perf_data_set_size)) :
-                      0;
+    };
+
+    const int result = static_cast<int>(measure_performance(n_secs, test_func) / perf_data_set_size);
+    use_variable(len);
+    return result;
 }
 
 ADD_TEST_CASE("2-perf", "string -> int64_t", ([]() { return perf_string_to_int64(uxs_from_chars_int64, perf_N_secs); }));
@@ -2550,8 +2472,8 @@ ADD_TEST_CASE("2-perf", "<std::from_chars> string -> int64_t",
 //------------ double -> string ------------
 
 template<typename Func, typename... Ts>
-int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
-    std::array<char, 4096> buf;
+int perf_double_to_string(const Func& fn, int n_secs, const Ts&... params) {
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> pow_distr(0, 2046);
     std::uniform_int_distribution<uint64_t> mantissa_distr(0, (1ULL << 52) - 1);
 
@@ -2562,32 +2484,17 @@ int perf_double_to_string(const Func& fn, int n_secs, Ts&&... params) {
         sign ^= 1;
         val = bit_cast<double>(mantissa_distr(generator) | (static_cast<uint64_t>(pow_distr(generator)) << 52) |
                                (sign << 63));
-        const size_t len = fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...);
-        VERIFY(uxs::from_string<double>(std::string_view{buf.data(), len}) == val);
     }
 
-    size_t len = 0;
-    int64_t duration = 0;
-    int subloops_count = 0;
-    const auto start0 = curr_clock_t::now();
-    do {
-        for (double val : v) {
-            len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...));
-        }
-        const auto start = curr_clock_t::now();
-        ++subloops_count;
-        duration = as_ns_duration(start - start0);
-    } while (duration < 100000000);
-    const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
-    const auto start = curr_clock_t::now();
-    for (int i = 0; i < loop_count; ++i) {
-        for (double val : v) {
-            len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val, std::forward<Ts>(params)...));
-        }
-    }
-    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                       (loop_count * perf_data_set_size)) :
-                      0;
+    int64_t len = 0;
+    std::array<char, 4096> buf;
+    const auto test_func = [&fn, &v, &buf, &len](const Ts&... params) {
+        for (double val : v) { len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), val, params...)); }
+    };
+
+    const int result = static_cast<int>(measure_performance(n_secs, test_func, params...) / perf_data_set_size);
+    use_variable(len);
+    return result;
 }
 
 ADD_TEST_CASE("2-perf", "double -> string (optimal)",
@@ -2708,42 +2615,30 @@ ADD_TEST_CASE("2-perf", "<std::format_to> double -> string (  4000 prec)",
 
 template<typename Func>
 int perf_string_to_double(const Func& fn, int n_secs) {
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> pow_distr(0, 2046);
     std::uniform_int_distribution<uint64_t> mantissa_distr(0, (1ULL << 52) - 1);
 
     uint64_t sign = 0;
-    std::vector<std::string> v;
+    std::vector<string_representation<32>> v;
     v.resize(perf_data_set_size);
     for (auto& s : v) {
         sign ^= 1;
-        s = uxs::to_string(bit_cast<double>(mantissa_distr(generator) |
-                                            (static_cast<uint64_t>(pow_distr(generator)) << 52) | (sign << 63)));
+        s.fill_by_uxs(bit_cast<double>(mantissa_distr(generator) | (static_cast<uint64_t>(pow_distr(generator)) << 52) |
+                                       (sign << 63)));
     }
 
-    size_t len = 0;
-    int64_t duration = 0;
-    int subloops_count = 0;
-    const auto start0 = curr_clock_t::now();
-    do {
+    int64_t len = 0;
+    const auto test_func = [&fn, &v, &len]() {
         for (const auto& s : v) {
             double val = 0;
             len = std::max<size_t>(len, fn(s, val));
         }
-        const auto start = curr_clock_t::now();
-        ++subloops_count;
-        duration = as_ns_duration(start - start0);
-    } while (duration < 100000000);
-    const int loop_count = static_cast<int>(std::ceil((n_secs * subloops_count * 1000000000.0) / duration));
-    const auto start = curr_clock_t::now();
-    for (int i = 0; i < loop_count; ++i) {
-        for (const auto& s : v) {
-            double val = 0;
-            len = std::max<size_t>(len, fn(s, val));
-        }
-    }
-    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) /
-                                       (loop_count * perf_data_set_size)) :
-                      0;
+    };
+
+    const int result = static_cast<int>(measure_performance(n_secs, test_func) / perf_data_set_size);
+    use_variable(len);
+    return result;
 }
 
 ADD_TEST_CASE("2-perf", "string -> double",

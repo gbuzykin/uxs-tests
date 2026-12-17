@@ -8,6 +8,7 @@
 #include <uxs/format.h>  // IWYU pragma: keep
 
 #include <chrono>
+#include <random>
 
 #define TOKENPASTE(x, y)  x##y
 #define TOKENPASTE2(x, y) TOKENPASTE(x, y)
@@ -30,12 +31,60 @@ template<typename Ty>
 struct is_defined<Ty, std::void_t<typename Ty::type>> : std::true_type {};
 
 using curr_clock_t = std::chrono::high_resolution_clock;
+
 template<class Rep, class Period>
-int64_t as_ns_duration(const std::chrono::duration<Rep, Period>& d) {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(d).count();
+double as_sec(const std::chrono::duration<Rep, Period>& d) {
+    using namespace std::chrono;
+    return duration_cast<duration<double>>(d).count();
 }
 
-std::string report_error(const char* file, int line, const char* msg);
+template<class Rep, class Period>
+double as_picosec(const std::chrono::duration<Rep, Period>& d) {
+    using namespace std::chrono;
+    return duration_cast<duration<double, std::pico>>(d).count();
+}
+
+template<typename Func, typename... Ts>
+double measure_performance(int n_secs, const Func& test_func, const Ts&... params) {
+    bool is_estimating = true;
+    int estimated_loop_count = 0;
+    int n_loop = 0;
+    auto start_time = curr_clock_t::now();
+    while (true) {
+        test_func(params...);
+        ++n_loop;
+        if (is_estimating) {
+            const auto current_time = curr_clock_t::now();
+            const double duration = as_sec(current_time - start_time);
+            if (duration >= 0.1) {
+                is_estimating = false;
+                estimated_loop_count = static_cast<int>(std::ceil((n_loop / duration) * n_secs));
+                n_loop = 0;
+                start_time = current_time;
+            }
+        } else if (n_loop == estimated_loop_count) {
+            break;
+        }
+    }
+    return as_picosec(curr_clock_t::now() - start_time) / estimated_loop_count;
+}
+
+struct TestSuiteSettings {
+    std::vector<std::string_view> include_test_category;
+    std::vector<std::string_view> exclude_test_category;
+    std::vector<std::string_view> include_test_group;
+    std::vector<std::string_view> exclude_test_group;
+    unsigned proc_num = 1;
+    bool verbose = false;
+    std::string testdata_path;
+};
+
+struct RandomGenerator {
+    std::random_device rd;
+    std::seed_seq seed;
+    std::default_random_engine generator;
+    RandomGenerator() : seed{rd(), rd(), rd(), rd(), rd()}, generator(seed) {}
+};
 
 struct TestCase {
     static const TestCase* first_avail;
@@ -51,5 +100,10 @@ struct TestCase {
     unsigned line;
     int (*test)();
 };
+
+const TestSuiteSettings& get_settings() noexcept;
+RandomGenerator& get_random_generator() noexcept;
+void use_variable(int64_t& v) noexcept;
+std::string report_error(const char* file, int line, const char* msg);
 
 }  // namespace uxs_testsuite

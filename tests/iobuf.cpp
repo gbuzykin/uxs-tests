@@ -27,15 +27,278 @@
 #include <random>
 #include <sstream>
 
-extern std::string g_testdata_path;
-
 #define MUST_THROW(x) \
     try { \
         x; \
         VERIFY(false); \
     } catch (const uxs::iobuf_error&) {}
 
+using namespace uxs_testsuite;
+
 namespace {
+
+//-----------------------------------------------------------------------------
+// Sanity tests
+
+void test_iobuf_file_mode(uxs::iomode mode, std::string_view what_to_write, bool can_create_new,
+                          bool can_open_when_existing, std::string_view what_to_write_when_existing,
+                          std::string_view what_to_read_when_existing) {
+    const auto& settings = get_settings();
+    std::string fname = settings.testdata_path + "test_file.txt";
+
+    util::remove_file(fname.c_str());
+
+    if (!(mode & uxs::iomode::out)) {
+        {
+            uxs::filebuf ifile(fname.c_str(), mode);
+            VERIFY(!ifile);
+        }
+
+        VERIFY(mode & uxs::iomode::in);
+        uxs::filebuf ofile(fname.c_str(), "w");
+        VERIFY(ofile);
+        ofile.write(what_to_write);
+        ofile.close();
+
+        {
+            uxs::filebuf ifile(fname.c_str(), mode);
+            VERIFY(ifile);
+
+            std::vector<char> data;
+            data.resize(what_to_write.size());
+            VERIFY(ifile.read(data) == what_to_write.size());
+            VERIFY(std::equal(data.begin(), data.end(), what_to_write.begin()));
+        }
+
+        util::remove_file(fname.c_str());
+        return;
+    }
+
+    {  // try create non-existing file
+        uxs::filebuf ofile(fname.c_str(), mode);
+        VERIFY(!!ofile == can_create_new);
+
+        if (ofile) {
+            ofile.write(what_to_write);
+            ofile.close();
+
+            uxs::filebuf ifile(fname.c_str(), "r");
+            VERIFY(ifile);
+
+            std::vector<char> data;
+            data.resize(what_to_write.size());
+            VERIFY(ifile.read(data) == what_to_write.size());
+            VERIFY(std::equal(data.begin(), data.end(), what_to_write.begin()));
+        } else {
+            VERIFY(ofile.open(fname.c_str(), "w"));
+            ofile.write(what_to_write);
+        }
+    }
+
+    {  // try to work with existing file
+        uxs::filebuf ofile(fname.c_str(), mode);
+        VERIFY(!!ofile == can_open_when_existing);
+
+        if (ofile) {
+            ofile.write(what_to_write_when_existing);
+            ofile.close();
+
+            uxs::filebuf ifile(fname.c_str(), "r");
+            VERIFY(ifile);
+
+            std::vector<char> data;
+            data.resize(what_to_read_when_existing.size());
+            VERIFY(ifile.read(data) == what_to_read_when_existing.size());
+            VERIFY(std::equal(data.begin(), data.end(), what_to_read_when_existing.begin()));
+        }
+    }
+
+    util::remove_file(fname.c_str());
+}
+
+void test_iobuf_file_mode(const char* mode, std::string_view what_to_write, bool can_create_new,
+                          bool can_open_when_existing, std::string_view what_to_write_when_existing,
+                          std::string_view what_to_read_when_existing) {
+    test_iobuf_file_mode(uxs::detail::iomode_from_str(mode, uxs::iomode::none), what_to_write, can_create_new,
+                         can_open_when_existing, what_to_write_when_existing, what_to_read_when_existing);
+}
+
+int test_iobuf_file_modes() {
+    test_iobuf_file_mode(uxs::iomode::in, "Hello, world", false, false, "", "");
+
+    test_iobuf_file_mode(uxs::iomode::out, "Hello, world", false, true, "HELLO", "HELLO, world");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::truncate, "Hello, world", false, true, "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::truncate | uxs::iomode::append, "Hello, world", false, true,
+                         "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::append, "Hello, world", false, true, "HELLO",
+                         "Hello, worldHELLO");
+
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive, "Hello, world", false, true, "HELLO",
+                         "HELLO, world");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::truncate, "Hello, world", false, true,
+                         "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::truncate | uxs::iomode::append,
+                         "Hello, world", false, true, "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::append, "Hello, world", false, true,
+                         "HELLO", "Hello, worldHELLO");
+
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create, "Hello, world", true, true, "HELLO", "HELLO, world");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate, "Hello, world", true, true,
+                         "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate | uxs::iomode::append,
+                         "Hello, world", true, true, "HELLO", "HELLO");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::append, "Hello, world", true, true,
+                         "HELLO", "Hello, worldHELLO");
+
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive, "Hello, world", true, false,
+                         "", "");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::truncate,
+                         "Hello, world", true, false, "", "");
+    test_iobuf_file_mode(
+        uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::truncate | uxs::iomode::append,
+        "Hello, world", true, false, "", "");
+    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::append,
+                         "Hello, world", true, false, "", "");
+
+    test_iobuf_file_mode("r", "Hello, world", false, false, "", "");
+    test_iobuf_file_mode("r+", "Hello, world", false, true, "HELLO", "HELLO, world");
+    test_iobuf_file_mode("w", "Hello, world", true, true, "HELLO", "HELLO");
+    test_iobuf_file_mode("w+", "Hello, world", true, true, "HELLO", "HELLO");
+    test_iobuf_file_mode("a", "Hello, world", true, true, "HELLO", "Hello, worldHELLO");
+    test_iobuf_file_mode("a+", "Hello, world", true, true, "HELLO", "Hello, worldHELLO");
+    test_iobuf_file_mode("wx", "Hello, world", true, false, "", "");
+    test_iobuf_file_mode("w+x", "Hello, world", true, false, "", "");
+    test_iobuf_file_mode("ax", "Hello, world", true, false, "", "");
+    test_iobuf_file_mode("a+x", "Hello, world", true, false, "", "");
+
+    return 0;
+}
+
+int test_iobuf_file_sharing() {
+    const auto& settings = get_settings();
+    std::string fname = settings.testdata_path + "test_file.txt";
+
+    util::remove_file(fname.c_str());
+
+#ifdef WIN32
+    {
+        uxs::filebuf ofile1(fname.c_str(), "w");
+        VERIFY(ofile1);
+
+        uxs::filebuf ofile2(fname.c_str(), "w");
+        VERIFY(!ofile2);
+    }
+#endif
+
+    {
+        uxs::filebuf ofile(fname.c_str(), "w");
+        VERIFY(ofile);
+        ofile.write(std::string_view{"Hello"}).flush();
+
+        uxs::filebuf ifile1(fname.c_str(), "r");
+        VERIFY(ifile1);
+        {
+            std::string s;
+            s.resize(5);
+            ifile1.read(est::as_span(&s[0], 5));
+            VERIFY(s == "Hello");
+        }
+
+        uxs::filebuf ifile2(fname.c_str(), "r");
+        VERIFY(ifile2);
+        {
+            std::string s;
+            s.resize(5);
+            ifile2.read(est::as_span(&s[0], 5));
+            VERIFY(s == "Hello");
+        }
+    }
+
+    {
+        uxs::filebuf ifile(fname.c_str(), "r");
+        VERIFY(ifile);
+
+        uxs::filebuf ofile(fname.c_str(), "w");
+        VERIFY(ofile);
+        ofile.write(std::string_view{"Hello"}).flush();
+
+        {
+            std::string s;
+            s.resize(5);
+            ifile.read(est::as_span(&s[0], 5));
+            VERIFY(s == "Hello");
+        }
+    }
+
+    util::remove_file(fname.c_str());
+    return 0;
+}
+
+int test_iobuf_file_text_mode() {
+    const auto& settings = get_settings();
+    std::string fname = settings.testdata_path + "test_file.txt";
+    std::string_view txt = "hello\n\nhello\n";
+    std::string_view crlf_txt = "hello\r\n\r\nhello\r\n";
+
+    util::remove_file(fname.c_str());
+
+    uxs::filebuf ofile(fname.c_str(),
+                       uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate | uxs::iomode::cr_lf);
+    VERIFY(ofile);
+    ofile.write(txt);
+    ofile.close();
+
+    {
+        uxs::filebuf ifile(fname.c_str(), uxs::iomode::in);
+        VERIFY(ifile);
+
+        std::vector<char> data;
+        data.resize(crlf_txt.size());
+        VERIFY(ifile.read(data) == crlf_txt.size());
+        VERIFY(std::equal(data.begin(), data.end(), crlf_txt.begin()));
+    }
+
+    {
+        uxs::filebuf ifile(fname.c_str(), uxs::iomode::in | uxs::iomode::cr_lf);
+        VERIFY(ifile);
+
+        std::vector<char> data;
+        data.resize(txt.size());
+        VERIFY(ifile.read(data) == txt.size());
+        VERIFY(std::equal(data.begin(), data.end(), txt.begin()));
+    }
+
+    util::remove_file(fname.c_str());
+    return 0;
+}
+
+int test_iobuf_exceptions() {
+    const auto& settings = get_settings();
+
+    {
+        uxs::ibuf buf;
+        buf.exceptions(uxs::iostate_bits::bad);
+        buf.clear(uxs::iostate_bits::fail);
+        MUST_THROW(buf.clear(uxs::iostate_bits::bad));
+    }
+
+    {
+        uxs::filebuf f((settings.testdata_path + "not-exist").c_str(), "r");
+        MUST_THROW(f.exceptions(uxs::iostate_bits::fail));
+    }
+
+    {
+        uxs::filebuf f((settings.testdata_path + "zlib").c_str(), "r");
+        MUST_THROW(f.exceptions(uxs::iostate_bits::fail));
+    }
+
+    return 0;
+}
+
+//-----------------------------------------------------------------------------
+// Bruteforce tests
+
+const int brute_N = 10000000;
 
 class memdev : public uxs::iodevice {
  public:
@@ -92,17 +355,17 @@ class memdev : public uxs::iodevice {
                 pos_ = static_cast<size_t>(off);
             } break;
             case uxs::seekdir::curr: {
-                VERIFY(off >= 0 || static_cast<size_t>(-off) <= pos_);
+                VERIFY(off >= 0 || -off <= static_cast<int64_t>(pos_));
                 pos_ += static_cast<size_t>(off);
             } break;
             case uxs::seekdir::end: {
-                VERIFY(off >= 0 || static_cast<size_t>(-off) <= top_);
+                VERIFY(off >= 0 || -off <= static_cast<int64_t>(top_));
                 pos_ = top_ + static_cast<size_t>(off);
             } break;
         }
         top_ = std::max(top_, pos_);
         if (top_ > to_byte_count(data_.size())) { data_.resize(to_word_count(top_)); }
-        return pos_;
+        return static_cast<int64_t>(pos_);
     }
 
     int apply_ctrl_esc(est::span<const uint8_t> v) override {
@@ -142,11 +405,9 @@ class memdev : public uxs::iodevice {
     static size_t to_byte_count(size_t sz) { return sz * sizeof(std::max_align_t); }
 };
 
-const int brute_N = 10000000;
-
 template<typename CharT>
 int test_iobuf_basics(uxs::iodevcaps caps, bool use_z_compression) {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 127);
 
     uxs::print("      \b\b\b\b\b\b").flush();
@@ -246,7 +507,7 @@ std::basic_string<CharT> make_string(const uxs::byteseqdev& dev) {
 
 template<typename CharT, typename MemDevT = memdev, typename... Args>
 int test_iobuf_dev_sequential(Args&&... args) {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 127);
 
     uxs::print("      \b\b\b\b\b\b").flush();
@@ -296,7 +557,7 @@ int test_iobuf_dev_sequential(Args&&... args) {
 
 template<typename CharT>
 int test_iobuf_str_sequential() {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 127);
 
     uxs::print("      \b\b\b\b\b\b").flush();
@@ -345,7 +606,7 @@ int test_iobuf_str_sequential() {
 
 template<typename CharT, typename MemDevT = memdev, typename... Args>
 int test_iobuf_dev_sequential_block(Args&&... args) {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 127);
 
     uxs::print("      \b\b\b\b\b\b").flush();
@@ -397,7 +658,7 @@ int test_iobuf_dev_sequential_block(Args&&... args) {
 
 template<typename CharT>
 int test_iobuf_str_sequential_block() {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 127);
 
     uxs::print("      \b\b\b\b\b\b").flush();
@@ -447,7 +708,7 @@ int test_iobuf_str_sequential_block() {
 
 template<typename CharT, typename MemDevT = memdev, typename... Args>
 int test_iobuf_dev_random_block(Args&&... args) {
-    std::default_random_engine generator;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<unsigned> distribution(0, 1000000000);
 
     MemDevT dev(std::forward<Args>(args)...);
@@ -459,7 +720,7 @@ int test_iobuf_dev_random_block(Args&&... args) {
         uxs::basic_devbuf<CharT> ofile(dev, uxs::iomode::out);
 
         for (int i = 0, perc0 = -1; i < iter_count; ++i) {
-            int perc = (500 * static_cast<int64_t>(i)) / iter_count;
+            int perc = static_cast<int>((500 * static_cast<int64_t>(i)) / iter_count);
             if (perc > perc0) {
                 uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
                 perc0 = perc;
@@ -498,7 +759,7 @@ int test_iobuf_dev_random_block(Args&&... args) {
 
         ifile.seek(0);
         for (int i = 0, perc0 = -1; i < iter_count; ++i) {
-            int perc = 500 + (500 * static_cast<int64_t>(i)) / iter_count;
+            int perc = 500 + static_cast<int>((500 * static_cast<int64_t>(i)) / iter_count);
             if (perc > perc0) {
                 uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
                 perc0 = perc;
@@ -526,287 +787,38 @@ int test_iobuf_dev_random_block(Args&&... args) {
     return 0;
 }
 
-void test_iobuf_file_mode(uxs::iomode mode, std::string_view what_to_write, bool can_create_new,
-                          bool can_open_when_existing, std::string_view what_to_write_when_existing,
-                          std::string_view what_to_read_when_existing) {
-    std::string fname = g_testdata_path + "test_file.txt";
-
-    util::remove_file(fname.c_str());
-
-    if (!(mode & uxs::iomode::out)) {
-        {
-            uxs::filebuf ifile(fname.c_str(), mode);
-            VERIFY(!ifile);
-        }
-
-        VERIFY(mode & uxs::iomode::in);
-        uxs::filebuf ofile(fname.c_str(), "w");
-        VERIFY(ofile);
-        ofile.write(what_to_write);
-        ofile.close();
-
-        {
-            uxs::filebuf ifile(fname.c_str(), mode);
-            VERIFY(ifile);
-
-            std::vector<char> data;
-            data.resize(what_to_write.size());
-            VERIFY(ifile.read(data) == what_to_write.size());
-            VERIFY(std::equal(data.begin(), data.end(), what_to_write.data()));
-        }
-
-        util::remove_file(fname.c_str());
-        return;
-    }
-
-    {  // try create non-existing file
-        uxs::filebuf ofile(fname.c_str(), mode);
-        VERIFY(!!ofile == can_create_new);
-
-        if (ofile) {
-            ofile.write(what_to_write);
-            ofile.close();
-
-            uxs::filebuf ifile(fname.c_str(), "r");
-            VERIFY(ifile);
-
-            std::vector<char> data;
-            data.resize(what_to_write.size());
-            VERIFY(ifile.read(data) == what_to_write.size());
-            VERIFY(std::equal(data.begin(), data.end(), what_to_write.data()));
-        } else {
-            VERIFY(ofile.open(fname.c_str(), "w"));
-            ofile.write(what_to_write);
-        }
-    }
-
-    {  // try to work with existing file
-        uxs::filebuf ofile(fname.c_str(), mode);
-        VERIFY(!!ofile == can_open_when_existing);
-
-        if (ofile) {
-            ofile.write(what_to_write_when_existing);
-            ofile.close();
-
-            uxs::filebuf ifile(fname.c_str(), "r");
-            VERIFY(ifile);
-
-            std::vector<char> data;
-            data.resize(what_to_read_when_existing.size());
-            VERIFY(ifile.read(data) == what_to_read_when_existing.size());
-            VERIFY(std::equal(data.begin(), data.end(), what_to_read_when_existing.data()));
-        }
-    }
-
-    util::remove_file(fname.c_str());
-}
-
-void test_iobuf_file_mode(const char* mode, std::string_view what_to_write, bool can_create_new,
-                          bool can_open_when_existing, std::string_view what_to_write_when_existing,
-                          std::string_view what_to_read_when_existing) {
-    test_iobuf_file_mode(uxs::detail::iomode_from_str(mode, uxs::iomode::none), what_to_write, can_create_new,
-                         can_open_when_existing, what_to_write_when_existing, what_to_read_when_existing);
-}
-
-int test_iobuf_file_modes() {
-    test_iobuf_file_mode(uxs::iomode::in, "Hello, world", false, false, "", "");
-
-    test_iobuf_file_mode(uxs::iomode::out, "Hello, world", false, true, "HELLO", "HELLO, world");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::truncate, "Hello, world", false, true, "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::truncate | uxs::iomode::append, "Hello, world", false, true,
-                         "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::append, "Hello, world", false, true, "HELLO",
-                         "Hello, worldHELLO");
-
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive, "Hello, world", false, true, "HELLO",
-                         "HELLO, world");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::truncate, "Hello, world", false, true,
-                         "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::truncate | uxs::iomode::append,
-                         "Hello, world", false, true, "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::exclusive | uxs::iomode::append, "Hello, world", false, true,
-                         "HELLO", "Hello, worldHELLO");
-
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create, "Hello, world", true, true, "HELLO", "HELLO, world");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate, "Hello, world", true, true,
-                         "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate | uxs::iomode::append,
-                         "Hello, world", true, true, "HELLO", "HELLO");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::append, "Hello, world", true, true,
-                         "HELLO", "Hello, worldHELLO");
-
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive, "Hello, world", true, false,
-                         "", "");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::truncate,
-                         "Hello, world", true, false, "", "");
-    test_iobuf_file_mode(
-        uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::truncate | uxs::iomode::append,
-        "Hello, world", true, false, "", "");
-    test_iobuf_file_mode(uxs::iomode::out | uxs::iomode::create | uxs::iomode::exclusive | uxs::iomode::append,
-                         "Hello, world", true, false, "", "");
-
-    test_iobuf_file_mode("r", "Hello, world", false, false, "", "");
-    test_iobuf_file_mode("r+", "Hello, world", false, true, "HELLO", "HELLO, world");
-    test_iobuf_file_mode("w", "Hello, world", true, true, "HELLO", "HELLO");
-    test_iobuf_file_mode("w+", "Hello, world", true, true, "HELLO", "HELLO");
-    test_iobuf_file_mode("a", "Hello, world", true, true, "HELLO", "Hello, worldHELLO");
-    test_iobuf_file_mode("a+", "Hello, world", true, true, "HELLO", "Hello, worldHELLO");
-    test_iobuf_file_mode("wx", "Hello, world", true, false, "", "");
-    test_iobuf_file_mode("w+x", "Hello, world", true, false, "", "");
-    test_iobuf_file_mode("ax", "Hello, world", true, false, "", "");
-    test_iobuf_file_mode("a+x", "Hello, world", true, false, "", "");
-
-    return 0;
-}
-
-int test_iobuf_file_sharing() {
-    std::string fname = g_testdata_path + "test_file.txt";
-
-    util::remove_file(fname.c_str());
-
-#ifdef WIN32
-    {
-        uxs::filebuf ofile1(fname.c_str(), "w");
-        VERIFY(ofile1);
-
-        uxs::filebuf ofile2(fname.c_str(), "w");
-        VERIFY(!ofile2);
-    }
-#endif
-
-    {
-        uxs::filebuf ofile(fname.c_str(), "w");
-        VERIFY(ofile);
-        ofile.write(std::string_view{"Hello"}).flush();
-
-        uxs::filebuf ifile1(fname.c_str(), "r");
-        VERIFY(ifile1);
-        {
-            std::string s;
-            s.resize(5);
-            ifile1.read(est::as_span(&s[0], 5));
-            VERIFY(s == "Hello");
-        }
-
-        uxs::filebuf ifile2(fname.c_str(), "r");
-        VERIFY(ifile2);
-        {
-            std::string s;
-            s.resize(5);
-            ifile2.read(est::as_span(&s[0], 5));
-            VERIFY(s == "Hello");
-        }
-    }
-
-    {
-        uxs::filebuf ifile(fname.c_str(), "r");
-        VERIFY(ifile);
-
-        uxs::filebuf ofile(fname.c_str(), "w");
-        VERIFY(ofile);
-        ofile.write(std::string_view{"Hello"}).flush();
-
-        {
-            std::string s;
-            s.resize(5);
-            ifile.read(est::as_span(&s[0], 5));
-            VERIFY(s == "Hello");
-        }
-    }
-
-    util::remove_file(fname.c_str());
-    return 0;
-}
-
-int test_iobuf_file_text_mode() {
-    std::string fname = g_testdata_path + "test_file.txt";
-    std::string_view txt = "hello\n\nhello\n";
-    std::string_view crlf_txt = "hello\r\n\r\nhello\r\n";
-
-    util::remove_file(fname.c_str());
-
-    uxs::filebuf ofile(fname.c_str(),
-                       uxs::iomode::out | uxs::iomode::create | uxs::iomode::truncate | uxs::iomode::cr_lf);
-    VERIFY(ofile);
-    ofile.write(txt);
-    ofile.close();
-
-    {
-        uxs::filebuf ifile(fname.c_str(), uxs::iomode::in);
-        VERIFY(ifile);
-
-        std::vector<char> data;
-        data.resize(crlf_txt.size());
-        VERIFY(ifile.read(data) == crlf_txt.size());
-        VERIFY(std::equal(data.begin(), data.end(), crlf_txt.data()));
-    }
-
-    {
-        uxs::filebuf ifile(fname.c_str(), uxs::iomode::in | uxs::iomode::cr_lf);
-        VERIFY(ifile);
-
-        std::vector<char> data;
-        data.resize(txt.size());
-        VERIFY(ifile.read(data) == txt.size());
-        VERIFY(std::equal(data.begin(), data.end(), txt.data()));
-    }
-
-    util::remove_file(fname.c_str());
-    return 0;
-}
-
-int test_iobuf_exceptions() {
-    {
-        uxs::ibuf buf;
-        buf.exceptions(uxs::iostate_bits::bad);
-        buf.clear(uxs::iostate_bits::fail);
-        MUST_THROW(buf.clear(uxs::iostate_bits::bad));
-    }
-
-    {
-        uxs::filebuf f((g_testdata_path + "not-exist").c_str(), "r");
-        MUST_THROW(f.exceptions(uxs::iostate_bits::fail));
-    }
-
-    {
-        uxs::filebuf f((g_testdata_path + "zlib").c_str(), "r");
-        MUST_THROW(f.exceptions(uxs::iostate_bits::fail));
-    }
-
-    return 0;
-}
-
 #if UXS_USE_ZLIB != 0
 int test_iobuf_zlib() {
-    util::remove_file((g_testdata_path + "zlib/test-1.bin").c_str());
-    util::remove_file((g_testdata_path + "zlib/test-2.bin").c_str());
+    const auto& settings = get_settings();
+    util::remove_file((settings.testdata_path + "zlib/test-1.bin").c_str());
+    util::remove_file((settings.testdata_path + "zlib/test-2.bin").c_str());
 
     {
-        uxs::sysfile ifile((g_testdata_path + "zlib/test.bin").c_str(), "r");
-        uxs::bfilebuf ofile((g_testdata_path + "zlib/test-1.bin").c_str(), "wz");
+        uxs::sysfile ifile((settings.testdata_path + "zlib/test.bin").c_str(), "r");
+        uxs::bfilebuf ofile((settings.testdata_path + "zlib/test-1.bin").c_str(), "wz");
         VERIFY(ifile && ofile);
         size_t n_read = 0;
         do {
             ofile.reserve();
             if (ifile.read(ofile.curr(), ofile.avail(), n_read) < 0) { return -1; }
-            ofile.advance(n_read);
+            ofile.advance(static_cast<std::ptrdiff_t>(n_read));
         } while (n_read != 0);
     }
 
     {
-        uxs::bfilebuf ifile((g_testdata_path + "zlib/test-1.bin").c_str(), "rz");
-        uxs::sysfile ofile((g_testdata_path + "zlib/test-2.bin").c_str(), "w");
+        uxs::bfilebuf ifile((settings.testdata_path + "zlib/test-1.bin").c_str(), "rz");
+        uxs::sysfile ofile((settings.testdata_path + "zlib/test-2.bin").c_str(), "w");
         VERIFY(ifile && ofile);
         size_t n_written = 0;
         while (ifile.peek() != uxs::biobuf::traits_type::eof()) {
             if (ofile.write(ifile.curr(), ifile.avail(), n_written) < 0) { return -1; }
-            ifile.advance(n_written);
+            ifile.advance(static_cast<std::ptrdiff_t>(n_written));
         }
     }
 
     {
-        uxs::bfilebuf ifile1((g_testdata_path + "zlib/test.bin").c_str(), "r");
-        uxs::bfilebuf ifile2((g_testdata_path + "zlib/test-2.bin").c_str(), "r");
+        uxs::bfilebuf ifile1((settings.testdata_path + "zlib/test.bin").c_str(), "r");
+        uxs::bfilebuf ifile2((settings.testdata_path + "zlib/test-2.bin").c_str(), "r");
         VERIFY(ifile1 && ifile2);
         uxs::bibuf_iterator in1(ifile1);
         uxs::bibuf_iterator in2(ifile2);
@@ -815,26 +827,27 @@ int test_iobuf_zlib() {
         VERIFY(ifile2.peek() == uxs::biobuf::traits_type::eof());
     }
 
-    util::remove_file((g_testdata_path + "zlib/test-1.bin").c_str());
-    util::remove_file((g_testdata_path + "zlib/test-2.bin").c_str());
+    util::remove_file((settings.testdata_path + "zlib/test-1.bin").c_str());
+    util::remove_file((settings.testdata_path + "zlib/test-2.bin").c_str());
     return 0;
 }
 
 template<typename MemDevT = memdev, typename... Args>
 int test_iobuf_zlib_buf(Args&&... args) {
-    util::remove_file((g_testdata_path + "zlib/test-2.bin").c_str());
+    const auto& settings = get_settings();
+    util::remove_file((settings.testdata_path + "zlib/test-2.bin").c_str());
 
     MemDevT middev(std::forward<Args>(args)...);
 
     {
-        uxs::sysfile ifile((g_testdata_path + "zlib/test.bin").c_str(), "r");
+        uxs::sysfile ifile((settings.testdata_path + "zlib/test.bin").c_str(), "r");
         uxs::bdevbuf ofile(middev, uxs::iomode::out | uxs::iomode::z_compression);
         VERIFY(ifile && ofile);
         size_t n_read = 0;
         do {
             ofile.reserve();
             if (ifile.read(ofile.curr(), ofile.avail(), n_read) < 0) { return -1; }
-            ofile.advance(n_read);
+            ofile.advance(static_cast<std::ptrdiff_t>(n_read));
         } while (n_read != 0);
     }
 
@@ -842,18 +855,18 @@ int test_iobuf_zlib_buf(Args&&... args) {
 
     {
         uxs::bdevbuf ifile(middev, uxs::iomode::in | uxs::iomode::z_compression);
-        uxs::sysfile ofile((g_testdata_path + "zlib/test-2.bin").c_str(), "w");
+        uxs::sysfile ofile((settings.testdata_path + "zlib/test-2.bin").c_str(), "w");
         VERIFY(ifile && ofile);
         size_t n_written = 0;
         while (ifile.peek() != uxs::biobuf::traits_type::eof()) {
             if (ofile.write(ifile.curr(), ifile.avail(), n_written) < 0) { return -1; }
-            ifile.advance(n_written);
+            ifile.advance(static_cast<std::ptrdiff_t>(n_written));
         }
     }
 
     {
-        uxs::bfilebuf ifile1((g_testdata_path + "zlib/test.bin").c_str(), "r");
-        uxs::bfilebuf ifile2((g_testdata_path + "zlib/test-2.bin").c_str(), "r");
+        uxs::bfilebuf ifile1((settings.testdata_path + "zlib/test.bin").c_str(), "r");
+        uxs::bfilebuf ifile2((settings.testdata_path + "zlib/test-2.bin").c_str(), "r");
         VERIFY(ifile1 && ifile2);
         uxs::bibuf_iterator in1(ifile1);
         uxs::bibuf_iterator in2(ifile2);
@@ -862,20 +875,21 @@ int test_iobuf_zlib_buf(Args&&... args) {
         VERIFY(ifile2.peek() == uxs::biobuf::traits_type::eof());
     }
 
-    util::remove_file((g_testdata_path + "zlib/test-2.bin").c_str());
+    util::remove_file((settings.testdata_path + "zlib/test-2.bin").c_str());
     return 0;
 }
 #endif
 
 #if UXS_USE_LIBZIP != 0
 int test_iobuf_libzip() {
+    const auto& settings = get_settings();
     static std::string fnames[] = {"file1", "file2", "file3"};
 
-    auto check = [] {
-        uxs::ziparch arch((g_testdata_path + "libzip/arch.zip").c_str(), "r");
+    auto check = [&settings] {
+        uxs::ziparch arch((settings.testdata_path + "libzip/arch.zip").c_str(), "r");
 
         for (const auto& fname : est::as_span(fnames)) {
-            uxs::bfilebuf ifile1((g_testdata_path + "libzip/" + fname).c_str(), "r");
+            uxs::bfilebuf ifile1((settings.testdata_path + "libzip/" + fname).c_str(), "r");
             VERIFY(ifile1);
 
             uxs::bzipfilebuf ifile2(arch, fname.c_str(), "r");
@@ -889,13 +903,13 @@ int test_iobuf_libzip() {
         }
     };
 
-    util::remove_file((g_testdata_path + "libzip/arch.zip").c_str());
+    util::remove_file((settings.testdata_path + "libzip/arch.zip").c_str());
 
     {
-        uxs::ziparch arch((g_testdata_path + "libzip/arch.zip").c_str(), "w");
+        uxs::ziparch arch((settings.testdata_path + "libzip/arch.zip").c_str(), "w");
 
         for (const auto& fname : est::as_span(fnames)) {
-            uxs::bfilebuf ifile((g_testdata_path + "libzip/" + fname).c_str(), "r");
+            uxs::bfilebuf ifile((settings.testdata_path + "libzip/" + fname).c_str(), "r");
             VERIFY(ifile);
 
             uxs::zipfile ofile(arch, fname.c_str(), "w");
@@ -904,7 +918,7 @@ int test_iobuf_libzip() {
             while (ifile.peek() != uxs::ibuf::traits_type::eof()) {
                 size_t written = 0;
                 VERIFY(ofile.write(ifile.curr(), ifile.avail(), written) >= 0 && written == ifile.avail());
-                ifile.advance(ifile.avail());
+                ifile.advance(static_cast<std::ptrdiff_t>(ifile.avail()));
             }
         }
 
@@ -916,11 +930,11 @@ int test_iobuf_libzip() {
     }
 
     {
-        uxs::ziparch arch((g_testdata_path + "libzip/arch.zip").c_str(), "r");
+        uxs::ziparch arch((settings.testdata_path + "libzip/arch.zip").c_str(), "r");
 
         uxs::zipfile_info info;
         for (uint64_t index = 0; arch.stat_file(index, info); ++index) {
-            uxs::bfilebuf ifile((g_testdata_path + "libzip/" + fnames[index]).c_str(), "r");
+            uxs::bfilebuf ifile((settings.testdata_path + "libzip/" + fnames[index]).c_str(), "r");
             VERIFY(ifile);
 
             const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
@@ -950,10 +964,10 @@ int test_iobuf_libzip() {
     check();
 
     {
-        uxs::ziparch arch((g_testdata_path + "libzip/arch.zip").c_str(), "w");
+        uxs::ziparch arch((settings.testdata_path + "libzip/arch.zip").c_str(), "w");
 
         for (const auto& fname : est::as_span(fnames)) {
-            uxs::bfilebuf ifile((g_testdata_path + "libzip/" + fname).c_str(), "r");
+            uxs::bfilebuf ifile((settings.testdata_path + "libzip/" + fname).c_str(), "r");
             VERIFY(ifile);
 
             const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
@@ -975,7 +989,7 @@ int test_iobuf_libzip() {
 
     check();
 
-    util::remove_file((g_testdata_path + "libzip/arch.zip").c_str());
+    util::remove_file((settings.testdata_path + "libzip/arch.zip").c_str());
     return 0;
 }
 #endif

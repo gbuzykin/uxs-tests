@@ -63,8 +63,8 @@ class test_allocator {
     }
 
     void deallocate(Ty* p, size_t sz) {
-        auto it = alloc_stats_->ptrs.find(p);
-        if (it == alloc_stats_->ptrs.end() || it->second != sz) { throw std::runtime_error("invalid deallocation"); }
+        const auto it = alloc_stats_->ptrs.find(p);
+        assert(it != alloc_stats_->ptrs.end() && it->second == sz);
         alloc_stats_->ptrs.erase(it);
         alloc_stats_->alloc_count -= sz;
         std::allocator<Ty>().deallocate(p, sz);

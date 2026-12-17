@@ -91,7 +91,7 @@ static_assert(!uxs::detail::is_contiguous_string_iterator<int>::value, "");
 template<typename Ty>
 bool check_string_list(const Ty& v, std::initializer_list<std::string_view> tst) {
     if (v.size() != tst.size()) { return false; }
-    auto it = tst.begin();
+    const auto* it = tst.begin();
     for (const auto& el : v) {
         if (!(el == *it)) { return false; }
         ++it;

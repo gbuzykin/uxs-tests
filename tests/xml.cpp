@@ -9,7 +9,7 @@
 #include <uxs/span.h>
 #include <uxs/string_view.h>
 
-extern std::string g_testdata_path;
+using namespace uxs_testsuite;
 
 static_assert(std::is_same<decltype(uxs::db::xml::get<0>(std::declval<uxs::db::xml::parser<char>&>())),
                            uxs::db::xml::token_t>::value,
@@ -33,7 +33,8 @@ static_assert(std::is_same<decltype(uxs::db::xml::get<2>(std::declval<const uxs:
 namespace {
 
 int test_xml_1() {
-    uxs::filebuf ifile((g_testdata_path + "xml/test-001.xml").c_str(), "r");
+    const auto& settings = get_settings();
+    uxs::filebuf ifile((settings.testdata_path + "xml/test-001.xml").c_str(), "r");
     VERIFY(ifile);
 
     const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
@@ -128,7 +129,8 @@ int test_xml_1() {
 }
 
 int test_xml_2() {
-    uxs::filebuf ifile((g_testdata_path + "xml/test-002.xml").c_str(), "r");
+    const auto& settings = get_settings();
+    uxs::filebuf ifile((settings.testdata_path + "xml/test-002.xml").c_str(), "r");
     VERIFY(ifile);
 
     const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));

@@ -6,6 +6,7 @@
 
 using namespace uxs_testsuite;
 
+// NOLINTBEGIN(bugprone-use-after-move)
 namespace {
 
 template<typename Ty = T>
@@ -140,6 +141,7 @@ int test_move_from_not_empty_same_alloc() {
 }
 
 }  // namespace
+// NOLINTEND(bugprone-use-after-move)
 
 ADD_TEST_CASE("", "multiset", test_move_from_empty_move_alloc);
 ADD_TEST_CASE("", "multiset", test_move_from_empty_new_alloc);

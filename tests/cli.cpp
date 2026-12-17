@@ -7,14 +7,16 @@
 
 #include <vector>
 
-extern std::string g_testdata_path;
+using namespace uxs_testsuite;
 
 namespace {
 
 int test_cli_1() {
+    const auto& settings = get_settings();
+
     bool rec = false;
     bool utf16 = false;
-    std::string infile = "";
+    std::string infile;
     std::string fmt = "csv";
 
     auto options = (uxs::cli::option({"-r", "--recursive"}).set(rec) % "convert files recursively") &
@@ -23,7 +25,7 @@ int test_cli_1() {
 
     auto cli = uxs::cli::command("run_tpu") << uxs::cli::value("<input file>", infile) << options.clone();
 
-    std::string full_file_name = g_testdata_path + "cli/test-001.txt";
+    std::string full_file_name = settings.testdata_path + "cli/test-001.txt";
 
     uxs::filebuf ifile(full_file_name.c_str(), "r");
     VERIFY(ifile);
@@ -49,6 +51,8 @@ int test_cli_1() {
 }
 
 int test_cli_2() {
+    const auto& settings = get_settings();
+
     enum class mode { make, find, help };
     mode selected = mode::help;
     std::vector<std::string> input;
@@ -76,7 +80,7 @@ int test_cli_2() {
                                            << (uxs::cli::command("help").set(selected, mode::help)
                                                << uxs::cli::option({"-v", "--version"}).set(ver) % "show version");
 
-    std::string full_file_name = g_testdata_path + "cli/test-002.txt";
+    std::string full_file_name = settings.testdata_path + "cli/test-002.txt";
 
     uxs::filebuf ifile(full_file_name.c_str(), "r");
     VERIFY(ifile);
@@ -175,6 +179,8 @@ int test_cli_2() {
 }
 
 int test_cli_3() {
+    const auto& settings = get_settings();
+
     int dev = 0;
     int n = 4;
     int m = 0;
@@ -184,6 +190,7 @@ int test_cli_3() {
     std::vector<std::string> inputs;
     std::vector<std::string> outputs;
     std::vector<std::string> ref_data;
+
     auto cli = uxs::cli::command("run_tpu")
                << uxs::cli::overview("TPU device runner\n") << uxs::cli::overview("Author: gbuzykin@yandex.ru\n")
                << (uxs::cli::required({"-p"}) & uxs::cli::value("<program>", prog)) % "Program path."
@@ -204,7 +211,7 @@ int test_cli_3() {
                << uxs::cli::command("help") % "Print this message or the help for the given subcommand."
                << uxs::cli::command("info") % "Print info.";
 
-    std::string full_file_name = g_testdata_path + "cli/test-003.txt";
+    std::string full_file_name = settings.testdata_path + "cli/test-003.txt";
 
     uxs::filebuf ifile(full_file_name.c_str(), "r");
     VERIFY(ifile);

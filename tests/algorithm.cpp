@@ -7,10 +7,10 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <iterator>
 #include <list>
 #include <map>
+#include <random>
 #include <set>
 #include <tuple>
 #include <vector>
@@ -67,6 +67,9 @@ static_assert(std::is_same<est::type_pack_element<1, int, float, void*>::type, f
 static_assert(std::is_same<est::type_pack_element<2, int, float, void*>::type, void*>::value, "");
 
 namespace {
+
+//-----------------------------------------------------------------------------
+// Sanity tests
 
 int test_algorithm_0() {
     std::vector<std::string> v{"a", "b", "c", "d", "e"};
@@ -222,30 +225,6 @@ int test_algorithm_5() {
     return 0;
 }
 
-void test_algorithm_binary_search(int iter_count) {
-    std::array<int, 500> a;
-
-    srand(0);
-
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
-
-        for (size_t i = 0; i < a.size(); ++i) { a[i] = rand() % 100000; }
-        std::sort(a.begin(), a.end());
-
-        int k = rand() % 100000;
-        auto lower = uxs::lower_bound(a, k);
-        auto upper = uxs::upper_bound(a, k);
-        VERIFY(std::lower_bound(a.begin(), a.end(), k) == lower);
-        VERIFY(std::upper_bound(a.begin(), a.end(), k) == upper);
-        VERIFY(uxs::equal_range(a, k) == std::make_pair(lower, upper));
-    }
-}
-
 int test_for_loop_0() {
     std::vector<int> v1{2, 5, 8, 22, 9, 5};
     std::vector<double> v2{4., 8.5, 9.5, 2., 7., 2.5};
@@ -297,13 +276,41 @@ int test_for_loop_0() {
     return 0;
 }
 
+//-----------------------------------------------------------------------------
+// Bruteforce tests
+
+void test_algorithm_binary_search(int iter_count) {
+    auto& generator = get_random_generator().generator;
+    std::uniform_int_distribution<int> d(0, 100000);
+
+    std::array<int, 500> a;
+
+    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
+        if (perc > perc0) {
+            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
+            perc0 = perc;
+        }
+
+        for (size_t i = 0; i < a.size(); ++i) { a[i] = d(generator); }
+        std::sort(a.begin(), a.end());
+
+        int k = d(generator);
+        auto* lower = uxs::lower_bound(a, k);
+        auto* upper = uxs::upper_bound(a, k);
+        VERIFY(std::lower_bound(a.begin(), a.end(), k) == lower);
+        VERIFY(std::upper_bound(a.begin(), a.end(), k) == upper);
+        VERIFY(uxs::equal_range(a, k) == std::make_pair(lower, upper));
+    }
+}
+
 int test_bruteforce_binary_search() {
 #if defined(NDEBUG)
-    const int N = 1000000;
+    const int brute_N = 1000000;
 #else   // defined(NDEBUG)
-    const int N = 100000;
+    const int brute_N = 100000;
 #endif  // defined(NDEBUG)
-    test_algorithm_binary_search(N);
+    test_algorithm_binary_search(brute_N);
     return 0;
 }
 

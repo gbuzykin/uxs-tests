@@ -25,25 +25,24 @@ using namespace uxs_testsuite;
 
 /*static*/ const TestCase* TestCase::first_avail = nullptr;
 
-std::vector<std::string_view> g_include_test_category;
-std::vector<std::string_view> g_exclude_test_category = {};
-
-std::vector<std::string_view> g_include_test_group;
-std::vector<std::string_view> g_exclude_test_group;
-
-const std::vector<std::pair<std::string_view, std::string_view>> g_category_title = {
+const std::array<std::pair<std::string_view, std::string_view>, 4> g_category_title{{
     {"", "Sanity Tests"},
     {"bruteforce", "Bruteforce Tests"},
     {"perf", "Performance Tests (ns/iter)"},
     {"info", "Information"},
-};
+}};
 
 using TestCategory = std::map<std::string_view, std::vector<const TestCase*>>;
+using TestTable = std::map<std::string_view, TestCategory>;
 
-std::map<std::string_view, TestCategory> g_test_table;
-unsigned g_proc_num = 1;
-bool g_verbose = false;
-std::string g_testdata_path;
+std::unique_ptr<TestSuiteSettings> g_test_suite_settings;
+std::unique_ptr<RandomGenerator> g_random_generator;
+
+const TestSuiteSettings& uxs_testsuite::get_settings() noexcept { return *g_test_suite_settings; }
+
+RandomGenerator& uxs_testsuite::get_random_generator() noexcept { return *g_random_generator; }
+
+void uxs_testsuite::use_variable(int64_t& v) noexcept { (void)v; }
 
 std::string uxs_testsuite::report_error(const char* file, int line, const char* msg) {
     char buf[256];
@@ -59,7 +58,7 @@ int dump_and_destroy_global_pool() {
     auto* desc0 = desc;
     do {
         size_t free_count = 0;
-        auto node = desc->free.next;
+        auto* node = desc->free.next;
         while (node != &desc->free) {
             ++free_count;
             node = node->next;
@@ -95,26 +94,29 @@ int dump_and_destroy_global_pool() {
     return ret;
 }
 
-void organize_test_cases() {
+TestTable organize_test_cases(const TestSuiteSettings& settings) {
+    TestTable test_table;
+
     auto is_matched = [](std::string_view name, const std::vector<std::string_view>& tbl) {
-        for (const auto& sub : tbl) {
-            if (name.find(sub) != std::string_view::npos) { return true; }
-        }
-        return false;
+        return std::any_of(tbl.begin(), tbl.end(),
+                           [name](std::string_view sub) { return name.find(sub) != std::string_view::npos; });
     };
 
     for (const TestCase* test = TestCase::first_avail; test != nullptr; test = test->next_avail) {
         const bool is_sanity_test = test->category.empty();
-        const bool include_category = is_matched(test->category, g_include_test_category) &&
-                                      !is_matched(test->category, g_exclude_test_category);
-        const bool include_group = (g_include_test_group.empty() || is_matched(test->group, g_include_test_group)) &&
-                                   !is_matched(test->group, g_exclude_test_group);
+        const bool include_category = is_matched(test->category, settings.include_test_category) &&
+                                      !is_matched(test->category, settings.exclude_test_category);
+        const bool include_group = (settings.include_test_group.empty() ||
+                                    is_matched(test->group, settings.include_test_group)) &&
+                                   !is_matched(test->group, settings.exclude_test_group);
         if (is_sanity_test /* run sanity tests anyway */ || (include_category && include_group)) {
-            auto& tests = g_test_table[test->category][test->group];
+            auto& tests = test_table[test->category][test->group];
             assert(std::find(tests.begin(), tests.end(), test) == tests.end());
             tests.push_back(test);
         }
     }
+
+    return test_table;
 }
 
 std::string_view get_category_title(std::string_view name) {
@@ -127,7 +129,8 @@ std::string_view get_category_title(std::string_view name) {
     return name;
 }
 
-void perform_common_test_cases(std::string_view tbl_name, const TestCategory& category) {
+void perform_common_test_cases(const TestSuiteSettings& settings, std::string_view tbl_name,
+                               const TestCategory& category) {
     const std::string_view title = get_category_title(tbl_name);
     uxs::stdbuf::out().endl();
     uxs::println("----------- {} -----------", title);
@@ -138,7 +141,7 @@ void perform_common_test_cases(std::string_view tbl_name, const TestCategory& ca
         size_t failure_count = 0;
         const auto start_time = std::chrono::system_clock::now();
         for (const auto* test : group.second) {
-            if (g_verbose) {
+            if (settings.verbose) {
                 uxs::print("{}:{}", test->file_name, test->line).flush();
                 try {
                     VERIFY(test->test() == 0);
@@ -161,29 +164,31 @@ void perform_common_test_cases(std::string_view tbl_name, const TestCategory& ca
             ++n_test;
         }
         const auto finish_time = std::chrono::system_clock::now();
-        const auto duration = static_cast<std::uint64_t>(
-            std::floor(.5 + std::chrono::duration_cast<std::chrono::seconds>(finish_time - start_time).count()));
+        const int duration = static_cast<int>(std::floor(.5 + as_sec(finish_time - start_time)));
         if (failure_count == 0) {
             uxs::print("\033[0;32mOK!\033[0m");
         } else {
             uxs::print("\033[0;31m{}/{} FAILED!\033[0m", failure_count, test_count);
         }
         if (duration > 0) {
-            const auto h = duration / 3600;
-            const auto m = (duration - h * 3600) / 60;
-            const auto s = duration - h * 3600 - m * 60;
+            const int h = duration / 3600;
+            const int m = (duration - h * 3600) / 60;
+            const int s = duration - h * 3600 - m * 60;
             uxs::print(" (in {}h {}m {}s)", h, m, s);
         }
         uxs::println("                        ");
     }
 }
 
-void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& category) {
+void perform_tabular_test_cases(const TestSuiteSettings& settings, std::string_view tbl_name,
+                                const TestCategory& category) {
     std::set<std::string> column_names;
     std::map<std::string, std::map<std::string, int>> table;
     size_t test_count = category.size();
     size_t n = 1;
     const std::string_view title = get_category_title(tbl_name);
+
+    (void)settings;
 
     uxs::stdbuf::out().endl();
 
@@ -196,11 +201,11 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
 
         // Extract column tag <...>
         std::string column_tag;
-        auto it = name.begin();
+        auto it = name.begin();  // NOLINT(readability-qualified-auto)
         if (*it == '<') {
             column_tag.reserve(32);
-            while (++it != name.end() && *it != '>') { column_tag.push_back(*it); }
-            while (++it != name.end() && uxs::is_space{}(*it)) {}
+            for (++it; it != name.end() && *it != '>'; ++it) { column_tag.push_back(*it); }
+            for (++it; it != name.end() && uxs::is_space{}(*it); ++it) {}
         }
 
         const std::string n_test_str = uxs::format("-- {} ... {}/{}", title, n, test_count);
@@ -216,9 +221,7 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
     // Print table :
 
     size_t most_long_name = title.size();
-    for (const auto& row : table) {
-        if (row.first.size() > most_long_name) { most_long_name = row.first.size(); }
-    }
+    for (const auto& row : table) { most_long_name = std::max(row.first.size(), most_long_name); }
 
     auto print_hor_line = [most_long_name, &column_names]() {
         uxs::print("+{:->{}}+", "", most_long_name + 2);
@@ -250,7 +253,7 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
                 if (first_val == 0) {
                     first_val = val;
                 } else {
-                    ratio = static_cast<int>(std::floor(.5 + static_cast<double>(100.0 * val) / first_val));
+                    ratio = static_cast<int>(std::floor(.5 + (100.0 * val) / first_val));
                 }
                 const std::string sval = col_name.empty() ? uxs::format("{:.1f}", val) :
                                                             uxs::format("{:.1f} ({}%)", val, ratio);
@@ -265,20 +268,14 @@ void perform_tabular_test_cases(std::string_view tbl_name, const TestCategory& c
     print_hor_line();
 }
 
-int perform_test_cases() {
-    try {
-        for (const auto& category : g_test_table) {
-            const auto& name = category.first;
-            if (name.find("perf") != std::string_view::npos || name.find("info") != std::string_view::npos) {
-                perform_tabular_test_cases(name, category.second);
-            } else {
-                perform_common_test_cases(name, category.second);
-            }
+int perform_test_cases(const TestSuiteSettings& settings, const TestTable& test_table) {
+    for (const auto& category : test_table) {
+        const auto& name = category.first;
+        if (name.find("perf") != std::string_view::npos || name.find("info") != std::string_view::npos) {
+            perform_tabular_test_cases(settings, name, category.second);
+        } else {
+            perform_common_test_cases(settings, name, category.second);
         }
-    } catch (const std::exception& ex) {
-        uxs::stdbuf::out().endl();
-        uxs::println("\033[0;31mexception caught: \033[0m ({})            ", ex.what());
-        return -1;
     }
 
     return 0;
@@ -286,90 +283,106 @@ int perform_test_cases() {
 
 }  // namespace
 
-int main(int argc, char* argv[]) {
-    uxs::println("Tests version: {}", XSTR(VERSION));
-    uxs::println("UXS version: {}", XSTR(VERSION_UXS));
-    uxs::println("UXS-legacy version: {}", XSTR(VERSION_UXS_LEGACY));
+int main(int argc, char* argv[]) {  // NOLINT(bugprone-exception-escape)
+    try {
+        uxs::println("Tests version: {}", XSTR(VERSION));
+        uxs::println("UXS version: {}", XSTR(VERSION_UXS));
+        uxs::println("UXS-legacy version: {}", XSTR(VERSION_UXS_LEGACY));
 #if !defined(NDEBUG)
-    uxs::println("Debug mode!");
+        uxs::println("Debug mode!");
 #endif  // !defined(NDEBUG)
 #if UXS_ITERATOR_DEBUG_LEVEL != 0
-    uxs::println("Iterator debugging enabled!");
+        uxs::println("Iterator debugging enabled!");
 #endif  // UXS_ITERATOR_DEBUG_LEVEL != 0
 #if defined(UXS_DEBUG_REDUCED_BUFFERS)
-    uxs::println("Using reduced buffers!");
+        uxs::println("Using reduced buffers!");
 #endif  // defined(UXS_DEBUG_REDUCED_BUFFERS)
 
-    bool show_help = false;
-    auto cli = uxs::cli::command(argv[0])
-               << uxs::cli::overview("Testing system for UXS library")
-               << (uxs::cli::required({"-d"}) & uxs::cli::value("<test data path>", g_testdata_path)) %
-                      "Test data directory path."
-               << (uxs::cli::option({"--include-category"}) &
-                   uxs::cli::values("<category>...", g_include_test_category)) %
-                      "Include test categories."
-               << (uxs::cli::option({"--exclude-category"}) &
-                   uxs::cli::values("<category>...", g_exclude_test_category)) %
-                      "Exclude test categories."
-               << (uxs::cli::option({"--include-group"}) & uxs::cli::values("<group>...", g_include_test_group)) %
-                      "Include test groups."
-               << (uxs::cli::option({"--exclude-group"}) & uxs::cli::values("<group>...", g_exclude_test_group)) %
-                      "Exclude test groups."
-               << (uxs::cli::option({"-j", "--jobs="}) & uxs::cli::value("<N>", g_proc_num)) %
-                      "Maximum job count to use."
-               << uxs::cli::option({"-v"}).set(g_verbose) % "Print test file names and lines for each test."
-               << uxs::cli::option({"-h", "--help"}).set(show_help) % "Display this information.";
+        g_test_suite_settings = est::make_unique<TestSuiteSettings>();
+        auto& settings = *g_test_suite_settings;
 
-    auto parse_result = cli->parse(argc, argv);
-    if (show_help) {
-        uxs::stdbuf::out().write(parse_result.node->get_command()->make_man_page(uxs::cli::text_coloring::colored));
-        return 0;
-    } else if (parse_result.status != uxs::cli::parsing_status::ok) {
-        switch (parse_result.status) {
-            case uxs::cli::parsing_status::unknown_option: {
-                uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m unknown command line option `{}`",
-                             argv[parse_result.argc_parsed]);
-            } break;
-            case uxs::cli::parsing_status::invalid_value: {
-                if (parse_result.argc_parsed < argc) {
-                    uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m invalid command line argument `{}`",
-                                 argv[parse_result.argc_parsed]);
-                } else {
-                    uxs::println(uxs::stdbuf::err(),
-                                 "\033[0;31merror:\033[0m expected command line argument after `{}`",
-                                 argv[parse_result.argc_parsed - 1]);
-                }
-            } break;
-            case uxs::cli::parsing_status::unspecified_option: {
-                if (g_testdata_path.empty()) {
-                    uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m unspecified test data path");
-                }
-            } break;
-            default: break;
+        bool show_help = false;
+        auto cli = uxs::cli::command(argv[0])
+                   << uxs::cli::overview("Testing system for UXS library")
+                   << (uxs::cli::required({"-d"}) & uxs::cli::value("<test data path>", settings.testdata_path)) %
+                          "Test data directory path."
+                   << (uxs::cli::option({"--include-category"}) &
+                       uxs::cli::values("<category>...", settings.include_test_category)) %
+                          "Include test categories."
+                   << (uxs::cli::option({"--exclude-category"}) &
+                       uxs::cli::values("<category>...", settings.exclude_test_category)) %
+                          "Exclude test categories."
+                   << (uxs::cli::option({"--include-group"}) &
+                       uxs::cli::values("<group>...", settings.include_test_group)) %
+                          "Include test groups."
+                   << (uxs::cli::option({"--exclude-group"}) &
+                       uxs::cli::values("<group>...", settings.exclude_test_group)) %
+                          "Exclude test groups."
+                   << (uxs::cli::option({"-j", "--jobs="}) & uxs::cli::value("<N>", settings.proc_num)) %
+                          "Maximum job count to use."
+                   << uxs::cli::option({"-v"}).set(settings.verbose) % "Print test file names and lines for each test."
+                   << uxs::cli::option({"-h", "--help"}).set(show_help) % "Display this information.";
+
+        auto parse_result = cli->parse(argc, argv);
+        if (show_help) {
+            uxs::stdbuf::out().write(parse_result.node->get_command()->make_man_page(uxs::cli::text_coloring::colored));
+            return 0;
         }
+        if (parse_result.status != uxs::cli::parsing_status::ok) {
+            switch (parse_result.status) {
+                case uxs::cli::parsing_status::unknown_option: {
+                    uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m unknown command line option `{}`",
+                                 argv[parse_result.argc_parsed]);
+                } break;
+                case uxs::cli::parsing_status::invalid_value: {
+                    if (parse_result.argc_parsed < argc) {
+                        uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m invalid command line argument `{}`",
+                                     argv[parse_result.argc_parsed]);
+                    } else {
+                        uxs::println(uxs::stdbuf::err(),
+                                     "\033[0;31merror:\033[0m expected command line argument after `{}`",
+                                     argv[parse_result.argc_parsed - 1]);
+                    }
+                } break;
+                case uxs::cli::parsing_status::unspecified_option: {
+                    if (settings.testdata_path.empty()) {
+                        uxs::println(uxs::stdbuf::err(), "\033[0;31merror:\033[0m unspecified test data path");
+                    }
+                } break;
+                default: break;
+            }
+            return -1;
+        }
+
+        settings.proc_num = std::max(1U, settings.proc_num);
+        if (!settings.testdata_path.empty() && settings.testdata_path.back() != '/' &&
+            settings.testdata_path.back() != '\\') {
+            settings.testdata_path.push_back('/');
+        }
+
+        uxs::println("Using up to {} threads", settings.proc_num);
+
+        const TestTable test_table = organize_test_cases(settings);
+
+        g_random_generator = est::make_unique<RandomGenerator>();
+
+        int ret = perform_test_cases(settings, test_table);
+
+        if (T::instance_count != 0) {
+            uxs::stdbuf::out().endl();
+            uxs::println("------ \033[0;35mWARNING!\033[0m Undestroyed T objects");
+            uxs::println("-- T::not_empty_count = {}", T::not_empty_count);
+            uxs::println("-- T::instance_count = {}", T::instance_count);
+            ret = -1;
+        }
+
+        if (dump_and_destroy_global_pool() < 0) { ret = -1; }
+
+        return ret;
+
+    } catch (const std::exception& ex) {
+        uxs::stdbuf::out().endl();
+        uxs::println("\033[0;31mexception caught: \033[0m ({})            ", ex.what());
         return -1;
     }
-
-    g_proc_num = std::max(1U, g_proc_num);
-    if (!g_testdata_path.empty() && g_testdata_path.back() != '/' && g_testdata_path.back() != '\\') {
-        g_testdata_path.push_back('/');
-    }
-
-    uxs::println("Using up to {} threads", g_proc_num);
-
-    organize_test_cases();
-
-    int ret = perform_test_cases();
-
-    if (T::instance_count != 0) {
-        uxs::stdbuf::out().endl();
-        uxs::println("------ \033[0;35mWARNING!\033[0m Undestroyed T objects");
-        uxs::println("-- T::not_empty_count = {}", T::not_empty_count);
-        uxs::println("-- T::instance_count = {}", T::instance_count);
-        ret = -1;
-    }
-
-    if (dump_and_destroy_global_pool() < 0) { ret = -1; }
-
-    return ret;
 }

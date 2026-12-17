@@ -13,7 +13,9 @@ struct Integer0 : uxs::intrusive::list_links_t {
     bool valid_;
     int a_;
     explicit Integer0(int a) : valid_(true), a_(a) { ++counter; }
-    Integer0(const Integer0& a) : valid_(true), a_(a.a_) { ++counter; }
+    Integer0(const Integer0& a) : uxs::intrusive::list_links_t(a), valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++counter; }
+    }
     Integer0(Integer0&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer0() {
         if (valid_) { --counter; }
@@ -34,7 +36,9 @@ struct Integer1 {
     };
 
     explicit Integer1(int a) : valid_(true), a_(a) { ++Integer0::counter; }
-    Integer1(const Integer1& a) : valid_(true), a_(a.a_) { ++Integer0::counter; }
+    Integer1(const Integer1& a) : valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++Integer0::counter; }
+    }
     Integer1(Integer1&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer1() {
         if (valid_) { --Integer0::counter; }
@@ -71,7 +75,9 @@ struct Integer {
         uxs::intrusive::opt_member_hook<Integer, member_hook_with_unique_ptr_t, &Integer::member_hook_with_unique_ptr_>;
 
     explicit Integer(int a) : valid_(true), a_(a) { ++Integer0::counter; }
-    Integer(const Integer& a) : valid_(true), a_(a.a_) { ++Integer0::counter; }
+    Integer(const Integer& a) : valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++Integer0::counter; }
+    }
     Integer(Integer&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer() {
         if (valid_) { --Integer0::counter; }
@@ -126,12 +132,12 @@ int test_list_0() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
 
@@ -186,12 +192,12 @@ int test_list_1() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
 
@@ -245,13 +251,13 @@ int test_list_2() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
     VERIFY(p1->member_hook_with_ptr_.ptr == nullptr);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
     VERIFY(p2->member_hook_with_ptr_.ptr == nullptr);

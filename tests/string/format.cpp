@@ -1405,21 +1405,19 @@ const int perf_N_secs = 5;
 
 template<typename Func>
 int perf_format_to_string(const Func& fn, int n_secs) {
-    std::array<char, 128> buf;
+    static const int loop_count = 10000;
 
-    size_t len = 0;
-    const int estimate_loop_count = 10000;
-    const auto start0 = curr_clock_t::now();
-    for (int i = 0; i < estimate_loop_count; ++i) {
-        len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), i));
-    }
-    const auto start = curr_clock_t::now();
-    const int loop_count = static_cast<int>(
-        std::ceil((estimate_loop_count * n_secs * 1000000000.0) / as_ns_duration(start - start0)));
-    for (int i = 0; i < loop_count; ++i) {
-        len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), i % estimate_loop_count));
-    }
-    return len != 0 ? static_cast<int>(1000 * as_ns_duration(curr_clock_t::now() - start) / loop_count) : 0;
+    int64_t len = 0;
+    std::array<char, 128> buf;
+    const auto test_func = [&fn, &buf, &len]() {
+        for (int i = 0; i < loop_count; ++i) {
+            len = std::max<size_t>(len, fn(buf.data(), buf.data() + buf.size(), i));
+        }
+    };
+
+    const int result = static_cast<int>(measure_performance(n_secs, test_func) / loop_count);
+    use_variable(len);
+    return result;
 }
 
 ADD_TEST_CASE("2-perf", "format string", ([]() {

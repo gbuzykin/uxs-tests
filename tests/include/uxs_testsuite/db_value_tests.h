@@ -52,29 +52,41 @@ bool array_check(const uxs::db::value& v, size_t sz, InputIt src) {
     for (auto it = r.begin(); it != r.end(); (void)++it, ++src) {
         if (!(*it == *src)) { return false; }
     }
+    for (auto it = r.rbegin(); it != r.rend(); ++it) {
+        --src;
+        if (!(*it == *src)) { return false; }
+    }
     return true;
 }
 
 template<typename InputIt,
-         typename =
-             std::enable_if_t<uxs::db::detail::is_object_compatible_iterator<char, std::allocator<char>, InputIt>::value>>
+         typename = std::enable_if_t<std::is_same<est::iterator_value_t<InputIt>, uxs::db::value>::value>>
 bool object_check(const uxs::db::value& v, size_t sz, InputIt src) {
     if (v.type() != uxs::db::dtype::object || v.size() != sz) { return false; }
     auto r = v.as_object();
     if (std::distance(r.begin(), r.end()) != static_cast<ptrdiff_t>(sz)) { return false; }
     for (auto it = r.begin(); it != r.end(); ++src, ++it) {
-        if (!(it->key() == src->first && it->value() == src->second)) { return false; }
+        if (!((*it).key() == src->at(0).as_string_view() && (*it).value() == src->at(1))) { return false; }
+    }
+    for (auto it = r.rbegin(); it != r.rend(); ++it) {
+        --src;
+        if (!((*it).key() == src->at(0).as_string_view() && (*it).value() == src->at(1))) { return false; }
     }
     return true;
 }
 
 template<typename InputIt, typename... Dummy>
 bool object_check(const uxs::db::value& v, size_t sz, InputIt src, Dummy&&...) {
+    static_assert(sizeof...(Dummy) == 0, "invalid function argument count");
     if (v.type() != uxs::db::dtype::object || v.size() != sz) { return false; }
     auto r = v.as_object();
     if (std::distance(r.begin(), r.end()) != static_cast<ptrdiff_t>(sz)) { return false; }
     for (auto it = r.begin(); it != r.end(); ++src, ++it) {
-        if (!((*it).key() == src->at(0).as_string_view() && (*it).value() == src->at(1))) { return false; }
+        if (!(it->key() == std::get<0>(*src) && it->value() == std::get<1>(*src))) { return false; }
+    }
+    for (auto it = r.rbegin(); it != r.rend(); ++it) {
+        --src;
+        if (!(it->key() == std::get<0>(*src) && it->value() == std::get<1>(*src))) { return false; }
     }
     return true;
 }

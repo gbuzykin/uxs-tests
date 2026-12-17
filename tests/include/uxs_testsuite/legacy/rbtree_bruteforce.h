@@ -20,11 +20,11 @@ void rbtree_bruteforce_test(int iter_count) {
         typename std::conditional<std::is_same<SetType, uxs::set<value_type, key_compare, allocator_type>>::value,
                                   std::set<value_type>, std::multiset<value_type>>::type;
 
-    std::default_random_engine gen;
+    auto& generator = get_random_generator().generator;
     std::uniform_int_distribution<int> d(0, 499);
 
     for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
+        int perc = static_cast<int>((1000 * static_cast<int64_t>(iter)) / iter_count);
         if (perc > perc0) {
             uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
             perc0 = perc;
@@ -36,10 +36,10 @@ void rbtree_bruteforce_test(int iter_count) {
         SetType s3;
         RefSetType s_ref;
 
-        for (size_t i = 0; i < 100; ++i) { s1.emplace(d(gen)); }
-        for (size_t i = 0; i < 1100; ++i) { s2.emplace(d(gen)); }
-        for (size_t i = 0; i < 1000; ++i) {
-            int val = d(gen);
+        for (int i = 0; i < 100; ++i) { s1.emplace(d(generator)); }
+        for (int i = 0; i < 1100; ++i) { s2.emplace(d(generator)); }
+        for (int i = 0; i < 1000; ++i) {
+            int val = d(generator);
             s3.emplace(val);
             s_ref.emplace(val);
             CHECK(s3, s_ref.size(), s_ref.begin());
@@ -55,8 +55,8 @@ void rbtree_bruteforce_test(int iter_count) {
 
         s = s3;
 
-        for (size_t i = 0; i < 250; ++i) {
-            int val = d(gen);
+        for (int i = 0; i < 250; ++i) {
+            int val = d(generator);
 
             auto it = s.find(val);
             auto lower = s.lower_bound(val);
@@ -94,8 +94,8 @@ void rbtree_bruteforce_test(int iter_count) {
 
         VERIFY(s.empty() == s_ref.empty());
 
-        for (size_t i = 0; i < 500; ++i) {
-            int val = d(gen);
+        for (int i = 0; i < 500; ++i) {
+            int val = d(generator);
             VERIFY(s.erase(val) == s_ref.erase(val));
             CHECK(s, s_ref.size(), s_ref.begin());
         }
@@ -103,7 +103,7 @@ void rbtree_bruteforce_test(int iter_count) {
         VERIFY(s.empty() == s_ref.empty());
 
         while (!s_ref.empty()) {
-            int val = d(gen);
+            int val = d(generator);
             auto it = s.lower_bound(val);
             if (it != s.end()) { it = s.erase(it); }
 

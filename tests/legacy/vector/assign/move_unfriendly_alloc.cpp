@@ -2,6 +2,7 @@
 
 using namespace uxs_testsuite;
 
+// NOLINTBEGIN(bugprone-use-after-move)
 namespace {
 
 template<typename Ty = T>
@@ -202,6 +203,7 @@ int test_move_more_needs_realloc_nothrow_move() { return test_move_more_needs_re
 int test_move_more_needs_realloc_throwing_move() { return test_move_more_needs_realloc<T_ThrowingMove>(); }
 
 }  // namespace
+// NOLINTEND(bugprone-use-after-move)
 
 ADD_TEST_CASE("", "vector", test_move_empty_to_empty);
 ADD_TEST_CASE("", "vector", test_move_not_empty_to_empty);

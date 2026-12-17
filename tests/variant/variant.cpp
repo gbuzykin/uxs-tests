@@ -432,7 +432,7 @@ int test_variant_10() {
 
         uxs::variant v3(std::move(v));
         VERIFY(!v3.has_value() && v3.type() == uxs::variant_id::invalid);
-        VERIFY(!v.has_value() && v.type() == uxs::variant_id::invalid);
+        VERIFY(!v.has_value() && v.type() == uxs::variant_id::invalid);  // NOLINT(bugprone-use-after-move)
 
         uxs::variant v4(uxs::variant_id::string, v2);
         VERIFY(v4.has_value() && v4.type() == uxs::variant_id::string && v4 == "");

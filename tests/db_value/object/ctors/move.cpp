@@ -4,6 +4,7 @@
 
 using namespace uxs_testsuite;
 
+// NOLINTBEGIN(bugprone-use-after-move)
 namespace {
 
 int test_move_from_empty() {
@@ -24,6 +25,7 @@ int test_move_from_not_empty() {
 }
 
 }  // namespace
+// NOLINTEND(bugprone-use-after-move)
 
 ADD_TEST_CASE("", "db::value", test_move_from_empty);
 ADD_TEST_CASE("", "db::value", test_move_from_not_empty);

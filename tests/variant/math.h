@@ -129,13 +129,13 @@ inline bibuf& operator>>(bibuf& is, math::quat& q) { return is >> q.x() >> q.y()
 inline biobuf& operator<<(biobuf& os, const math::quat& q) { return os << q.x() << q.y() << q.z() << q.w(); }
 
 inline bibuf& operator>>(bibuf& is, math::mat4& m) {
-    auto data = m.ptr();
+    auto* data = m.ptr();
     for (int i = 0; i < 16; i++) { is >> data[i]; }
     return is;
 }
 
 inline biobuf& operator<<(biobuf& os, const math::mat4& m) {
-    auto data = m.ptr();
+    const auto* data = m.ptr();
     for (int i = 0; i < 16; i++) { os << data[i]; }
     return os;
 }

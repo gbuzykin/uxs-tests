@@ -22,7 +22,7 @@ int test_reserve_empty() {
         CHECK_ARRAY_EMPTY(v);
         auto r = v.as_array();
         size_t n = 0;
-        for (auto s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
+        for (const auto* s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
             v.push_back(s);
             VERIFY(++n == v.size());
             VERIFY(r.data() == v.as_array().data());
@@ -37,7 +37,7 @@ int test_reserve_empty() {
         CHECK_ARRAY_EMPTY(v);
         auto r = v.as_array();
         size_t n = 0;
-        for (auto s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
+        for (const auto* s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
             v.push_back(s);
             VERIFY(++n == v.size());
             VERIFY(r.data() == v.as_array().data());
@@ -55,7 +55,7 @@ int test_reserve_more() {
     CHECK_ARRAY(v, init.size(), init.begin());
     r = v.as_array();
     size_t n = 5;
-    for (auto s : {"6", "7"}) {
+    for (const auto* s : {"6", "7"}) {
         v.push_back(s);
         VERIFY(++n == v.size());
         VERIFY(r.data() == v.as_array().data());

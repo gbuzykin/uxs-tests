@@ -7,9 +7,9 @@ using namespace uxs_testsuite;
 namespace {
 
 #if defined(NDEBUG)
-static const int brute_N = 50000;
+const int brute_N = 50000;
 #else   // defined(NDEBUG)
-static const int brute_N = 500;
+const int brute_N = 500;
 #endif  // defined(NDEBUG)
 
 ADD_TEST_CASE("1-bruteforce <legacy>", "set", ([]() {
