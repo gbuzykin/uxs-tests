@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -16,15 +16,15 @@ int test_insert_to_empty() {
     std::initializer_list<uxs::db::value> tst = {"10"};
     {
         uxs::db::value v;
-        auto* p = &(*v.insert(0, "10")).value();
+        auto* p = &v.insert(0, "10");
         VERIFY(p == &v[0]);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         uxs::db::value v(uxs::db::array_tag);
-        auto* p = &(*v.insert(0, "10")).value();
+        auto* p = &v.insert(0, "10");
         VERIFY(p == &v[0]);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }
@@ -38,20 +38,20 @@ int test_insert_no_realloc() {
     v.reserve(uxs::db::array_tag, 10);
     // back
     auto r = v.as_array();
-    auto* p = &(*v.insert(5, "6")).value();
+    auto* p = &v.insert(5, "6");
     VERIFY(r.data() == v.as_array().data());
     VERIFY(p == &v[5]);
-    CHECK_ARRAY(v, tst1.size(), tst1.begin());
+    CHECK_ARRAY(v, tst1);
     // mid
-    p = &(*v.insert(3, "7")).value();
+    p = &v.insert(3, "7");
     VERIFY(r.data() == v.as_array().data());
     VERIFY(p == &v[3]);
-    CHECK_ARRAY(v, tst2.size(), tst2.begin());
+    CHECK_ARRAY(v, tst2);
     // front
-    p = &(*v.insert(0, "8")).value();
+    p = &v.insert(0, "8");
     VERIFY(r.data() == v.as_array().data());
     VERIFY(p == &v[0]);
-    CHECK_ARRAY(v, tst3.size(), tst3.begin());
+    CHECK_ARRAY(v, tst3);
     return 0;
 }
 
@@ -62,30 +62,30 @@ int test_insert_needs_realloc() {
         uxs::db::value v(init);
         // back
         auto r = v.as_array();
-        auto* p = &(*v.insert(5, "10")).value();
+        auto* p = &v.insert(5, "10");
         VERIFY(r.data() != v.as_array().data());
         VERIFY(p == &v[4]);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "10", "4"};
         uxs::db::value v(init);
         // back
         auto r = v.as_array();
-        auto* p = &(*v.insert(3, "10")).value();
+        auto* p = &v.insert(3, "10");
         VERIFY(r.data() != v.as_array().data());
         VERIFY(p == &v[3]);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         std::initializer_list<uxs::db::value> tst = {"10", "1", "2", "3", "4"};
         uxs::db::value v(init);
         // front
         auto r = v.as_array();
-        auto* p = &(*v.insert(0, "10")).value();
+        auto* p = &v.insert(0, "10");
         VERIFY(r.data() != v.as_array().data());
         VERIFY(p == &v[0]);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }

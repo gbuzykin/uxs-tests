@@ -9,9 +9,9 @@ bool check_result(const uxs::from_utf_result<InputIt>& result, InputIt iter, uxs
     return result.iter == iter && result.ec == ec;
 }
 
-int test_string_utf_0() {
+ADD_TEST_CASE_2("", "string utf conversion") {
     char ch[4];
-    uint32_t code = 0;
+    std::uint32_t code = 0;
 
     VERIFY(uxs::to_utf8(0x7e, ch).count == 1);
     VERIFY(ch[0] == '\x7E');
@@ -76,12 +76,11 @@ int test_string_utf_0() {
     VERIFY(ch[2] == '\xBD');
     VERIFY(check_result(uxs::from_utf8(ch, (char*)ch + 3, code), (char*)ch + 3, uxs::utf_errc::wellformed));
     VERIFY(code == 0xfffd);
-    return 0;
 }
 
-int test_string_utf_1() {
+ADD_TEST_CASE_2("", "string utf conversion") {
     wchar_t ch[2];
-    uint32_t code = 0;
+    std::uint32_t code = 0;
 
     VERIFY(uxs::to_utf16(0xd7fe, ch).count == 1);
     VERIFY(ch[0] == static_cast<wchar_t>(0xd7fe));
@@ -118,10 +117,6 @@ int test_string_utf_1() {
     VERIFY(check_result(uxs::from_utf16(ch, (wchar_t*)ch + 1, code), (wchar_t*)ch + 1, uxs::utf_errc::invalid));
     VERIFY(check_result(uxs::from_utf16(ch, (wchar_t*)ch + 2, code), (wchar_t*)ch + 2, uxs::utf_errc::wellformed));
     VERIFY(code == 0x10fbfc);
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "string utf conversion", test_string_utf_0);
-ADD_TEST_CASE("", "string utf conversion", test_string_utf_1);

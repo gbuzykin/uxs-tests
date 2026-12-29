@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -16,8 +16,8 @@ int test_assign() {
 
     v2 = init2;
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, init2.size(), init2.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, init2);
     return 0;
 }
 
@@ -56,8 +56,8 @@ int test_insert() {
 
     v2.insert(1, ins);
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 
@@ -71,8 +71,8 @@ int test_push_back() {
 
     v2.push_back("5");
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 
@@ -86,8 +86,8 @@ int test_pop_back() {
 
     v2.pop_back();
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 
@@ -100,7 +100,7 @@ int test_clear() {
 
     v2.clear();
 
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     CHECK_ARRAY_EMPTY(v2);
     return 0;
 }
@@ -115,8 +115,8 @@ int test_erase() {
 
     v2.erase(1);
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 
@@ -130,8 +130,8 @@ int test_reserve() {
     v2.reserve(uxs::db::array_tag, 1000);
 
     VERIFY(&v[0] != &v2[0]);
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, init);
     return 0;
 }
 
@@ -145,8 +145,8 @@ int test_resize() {
 
     v2.resize(5, "0");
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 
@@ -160,8 +160,8 @@ int test_access() {
 
     v2[1] = "5";
 
-    CHECK_ARRAY(v, init.size(), init.begin());
-    CHECK_ARRAY(v2, tst.size(), tst.begin());
+    CHECK_ARRAY(v, init);
+    CHECK_ARRAY(v2, tst);
     return 0;
 }
 

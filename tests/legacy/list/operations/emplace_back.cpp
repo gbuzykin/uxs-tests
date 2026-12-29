@@ -1,46 +1,48 @@
-#include "uxs_testsuite/legacy/list_tests.h"
+#include "uxs_tests/legacy/list_tests.h"
+
+#include <initializer_list>
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_emplace_back_to_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {10};
-        uxs::list<Ty, test_allocator<Ty>> l(al);
+        std::initializer_list<int> tst = {10};
+        uxs::list<Ty, TestAllocator<Ty>> l(al);
         auto* p = &l.emplace_back(10);
         VERIFY(p == &l.back());
-        CHECK(l, 1, tst);
-        VERIFY(T::instance_count == 1);
+        CHECK(l, tst);
+        VERIFY(Ty::instance_count == 1);
         VERIFY(al.get_alloc_detected() == 1);
         VERIFY(al.get_alloc_count() == 1);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_emplace_back() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        int tst[] = {1, 2, 3, 4, 5, 6};
-        uxs::list<Ty, test_allocator<Ty>> l(init, al);
+        std::initializer_list<int> tst = {1, 2, 3, 4, 5, 6};
+        uxs::list<Ty, TestAllocator<Ty>> l(init, al);
         auto* p = &l.emplace_back(6);
         VERIFY(p == &l.back());
-        CHECK(l, 6, tst);
-        VERIFY(T::instance_count == 11);
+        CHECK(l, tst);
+        VERIFY(Ty::instance_count == 11);
         VERIFY(al.get_alloc_detected() == 6);
         VERIFY(al.get_alloc_count() == 6);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }

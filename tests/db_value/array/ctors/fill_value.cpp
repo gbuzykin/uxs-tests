@@ -1,7 +1,6 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
-#include <list>
-#include <vector>
+#include <initializer_list>
 
 using namespace uxs_testsuite;
 
@@ -17,7 +16,7 @@ int test_range_empty() {
 int test_range_not_empty() {
     std::initializer_list<uxs::db::value> tst = {"10", "10", "10", "10", "10"};
     uxs::db::value v(uxs::db::array_tag, 5, "10");
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 

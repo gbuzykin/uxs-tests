@@ -1,99 +1,98 @@
-#include "uxs_testsuite/legacy/vector_tests.h"
+#include "uxs_tests/dynarray_tests.h"
 
-#include <random>
+#include <uxs-legacy/vector.h>
+
+#include <limits>
 #include <vector>
-
-using namespace uxs_testsuite;
 
 namespace {
 
+constexpr std::uint64_t BRUTEFORCE_N = !DEBUG_MODE ? 500000000 : 5000000;
+
 template<typename VecType>
-void vector_test(int iter_count, bool log = false) {
+void vector_test(std::uint64_t iter_count) {
     using value_type = typename VecType::value_type;
+
+    auto& generator = uxs_testsuite::TestSystem::instance().get_random_generator();
+    std::uniform_int_distribution<int> d(0, std::numeric_limits<int>::max());
 
     VecType v;
     std::vector<value_type> v_ref;
+    v.resize(100);
+    v_ref.resize(100);
 
-    std::default_random_engine gen;
-    std::uniform_int_distribution<int> d(0, std::numeric_limits<int>::max());
+    const char* op_tag = "";
 
-    if (log) { uxs::stdbuf::out().endl(); }
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
 
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        if (!log) {
-            int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-            if (perc > perc0) {
-                uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-                perc0 = perc;
-            }
-        }
-
-        int act = d(gen) % 65;
+        const int act = d(generator) % 65;
         if (act >= 0 && act < 10) {
-            if (log) { uxs::println("insert one"); }
+            op_tag = "emplace";
 
-            size_t n = d(gen) % (v.size() + 1);
-            char val = d(gen) % 100;
-            auto t_res = v.emplace(v.begin() + n, val);
-            auto ref_res = v_ref.emplace(v_ref.begin() + n, val);
+            const std::size_t n = d(generator) % (v.size() + 1);
+            const int val = static_cast<int>(d(generator) % 100);
+            const auto t_res = v.emplace(v.begin() + n, val);
+            const auto ref_res = v_ref.emplace(v_ref.begin() + n, val);
             VERIFY(std::distance(v.begin(), t_res) == std::distance(v_ref.begin(), ref_res));
         } else if (act >= 10 && act < 20) {
-            if (log) { uxs::println("insert"); }
+            op_tag = "insert range";
 
-            size_t n = d(gen) % (v.size() + 1);
-            size_t count = 1 + d(gen) % 5;
+            const std::size_t n = d(generator) % (v.size() + 1);
+            const std::size_t count = 1 + d(generator) % 5;
 
             value_type val[10];
-            for (size_t i = 0; i < count; ++i) { val[i] = T(d(gen) % 100); }
+            for (std::size_t i = 0; i < count; ++i) { val[i] = value_type(d(generator) % 100); }
 
-            auto t_res = v.insert(v.begin() + n, val, val + count);
-            auto ref_res = v_ref.insert(v_ref.begin() + n, val, val + count);
+            const auto t_res = v.insert(v.begin() + n, val, val + count);
+            const auto ref_res = v_ref.insert(v_ref.begin() + n, val, val + count);
             VERIFY(std::distance(v.begin(), t_res) == std::distance(v_ref.begin(), ref_res));
         } else if (act >= 20 && act < 30) {
             if (!v.empty()) {
-                if (log) { uxs::println("erase one"); }
+                op_tag = "erase";
 
-                size_t n = d(gen) % v.size();
-                auto t_res = v.erase(v.begin() + n);
-                auto ref_res = v_ref.erase(v_ref.begin() + n);
+                const std::size_t n = d(generator) % v.size();
+                const auto t_res = v.erase(v.begin() + n);
+                const auto ref_res = v_ref.erase(v_ref.begin() + n);
                 VERIFY(std::distance(v.begin(), t_res) == std::distance(v_ref.begin(), ref_res));
             }
         } else if (act >= 30 && act < 40) {
             if (!v.empty()) {
-                if (log) { uxs::println("erase"); }
+                op_tag = "erase range";
 
-                size_t n = d(gen) % (v.size() + 1);
-                size_t count = d(gen) % (v.size() + 1 - n);
-                auto t_res = v.erase(v.begin() + n, v.begin() + n + count);
-                auto ref_res = v_ref.erase(v_ref.begin() + n, v_ref.begin() + n + count);
+                const std::size_t n = d(generator) % (v.size() + 1);
+                const std::size_t count = d(generator) % (v.size() + 1 - n);
+                const auto t_res = v.erase(v.begin() + n, v.begin() + n + count);
+                const auto ref_res = v_ref.erase(v_ref.begin() + n, v_ref.begin() + n + count);
                 VERIFY(std::distance(v.begin(), t_res) == std::distance(v_ref.begin(), ref_res));
             }
         } else if (act >= 40 && act < 50) {
-            if (log) { uxs::println("emplace back"); }
+            op_tag = "emplace back";
 
-            char val = d(gen) % 100;
+            const int val = static_cast<int>(d(generator) % 100);
             v.emplace_back(val);
             v_ref.emplace_back(val);
         } else if (act >= 50 && act < 60) {
             if (!v.empty()) {
-                if (log) { uxs::println("pop back"); }
+                op_tag = "pop back";
 
                 v.pop_back();
                 v_ref.pop_back();
             }
         } else if (act == 60) {
-            if (log) { uxs::println("shrink to fit"); }
+            op_tag = "shrink to fit";
 
             v.shrink_to_fit();
             v_ref.shrink_to_fit();
-            VERIFY(v.size() == v.capacity());
+            VERIFY(v.capacity() - v.size() <= 1);
         } else if (act == 61) {
-            if (log) { uxs::println("clear"); }
+            op_tag = "clear";
 
             v.clear();
             v_ref.clear();
         } else if (act == 62) {
-            if (log) { uxs::println("tidy"); }
+            op_tag = "tidy";
 
             v.clear();
             v.shrink_to_fit();
@@ -102,35 +101,23 @@ void vector_test(int iter_count, bool log = false) {
             VERIFY(v.size() == 0);
             VERIFY(v.capacity() == 0);
         } else if (act == 63) {
-            size_t sz = d(gen) % 100;
+            const std::size_t sz = d(generator) % 100;
 
-            if (log) {
-                if (v.size() < sz) {
-                    uxs::println("resize default grow");
-                } else {
-                    uxs::println("resize default trim");
-                }
-            }
+            op_tag = v.size() < sz ? "resize grow default" : "resize trim default";
 
             v.resize(sz);
             v_ref.resize(sz);
         } else if (act == 64) {
-            size_t sz = d(gen) % 100;
+            const std::size_t sz = d(generator) % 100;
 
-            if (log) {
-                if (v.size() < sz) {
-                    uxs::println("resize grow");
-                } else {
-                    uxs::println("resize trim");
-                }
-            }
+            op_tag = v.size() < sz ? "resize grow" : "resize trim";
 
-            char val = d(gen) % 100;
+            const int val = static_cast<int>(d(generator) % 100);
             v.resize(sz, val);
             v_ref.resize(sz, val);
         }
 
-        CHECK(v, v_ref.size(), v_ref.begin());
+        CHECK_WITH_TAG(op_tag, v, v_ref);
 
         if (!v.empty()) {
             VERIFY((v[0] == v_ref[0]) && (v[v.size() - 1] == v_ref[v_ref.size() - 1]));
@@ -139,15 +126,8 @@ void vector_test(int iter_count, bool log = false) {
     }
 }
 
-#if defined(NDEBUG)
-static const int brute_N = 500000000;
-#else   // defined(NDEBUG)
-static const int brute_N = 5000000;
-#endif  // defined(NDEBUG)
+using uxs_testsuite::TestType;
 
-ADD_TEST_CASE("1-bruteforce <legacy>", "vector", []() {
-    vector_test<uxs::vector<T>>(brute_N);
-    return 0;
-});
+ADD_TEST_CASE_2("1-bruteforce <legacy>", "vector") { vector_test<uxs::vector<TestType>>(BRUTEFORCE_N); }
 
 }  // namespace

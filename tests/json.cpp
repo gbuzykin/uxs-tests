@@ -5,40 +5,40 @@
 
 #include <uxs/byteseq.h>
 #include <uxs/db/json.h>
-#include <uxs/db/value.h>
 #include <uxs/io/byteseqdev.h>
 #include <uxs/io/devbuf.h>
 #include <uxs/io/filebuf.h>
 #include <uxs/io/iostate.h>
-#include <uxs/span.h>
 #include <uxs/string_conv.h>
 
+#include <functional>
 #include <limits>
-#include <random>
 #include <unordered_set>
 
 #if __cplusplus >= 201703L
 #    include <uxs/db/value_serialize.h>
 #endif
 
-extern std::string g_testdata_path;
-extern unsigned g_proc_num;
-
 namespace {
 
-int test_json_1() {
-    uxs::filebuf ifile((g_testdata_path + "json/pass4.json").c_str(), "r");
+//-----------------------------------------------------------------------------
+// Sanity tests
+
+ADD_TEST_CASE_2("", "json reader and writer") {
+    const auto file_name = uxs_testsuite::TestSystem::instance().get_data_path("json/pass4.json");
+
+    uxs::filebuf ifile(file_name.c_str(), "r");
     VERIFY(ifile);
 
-    const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
+    const std::size_t sz = static_cast<std::size_t>(ifile.seek(0, uxs::seekdir::end));
     ifile.seek(0);
 
     std::string txt;
     txt.resize(sz);
     txt.resize(ifile.read(est::as_span(&txt[0], sz)));
 
-    uxs::db::value root;
-    VERIFY(!(root = uxs::db::json::parse(txt)).is_null());
+    uxs::db::value root = uxs::db::json::parse(txt);
+    VERIFY(!root.is_null());
     VERIFY(root["array_of_strings"][0].as_string() == "1");
     VERIFY(root["array_of_strings"][1].as_string() == "2");
     VERIFY(root["array_of_strings"][2].as_string() == "3");
@@ -56,16 +56,17 @@ int test_json_1() {
     VERIFY(root["null"].is_null());
 
     VERIFY(uxs::format("{:.2p}", root) == txt);
-    return 0;
 }
 
-int test_json_2() {
-    const auto file_names = util::enum_files_in_directory(g_testdata_path + "json/", ".json");
+ADD_TEST_CASE_2("", "json reader and writer") {
+    const auto path_name = uxs_testsuite::TestSystem::instance().get_data_path("json/");
+    const auto file_names = util::enum_files_in_directory(path_name, ".json");
 
     for (const auto& file_name : file_names) {
         uxs::db::value root;
 
-        bool is_valid = file_name.find("invalid") == std::string::npos && file_name.find("fail") == std::string::npos;
+        const bool is_valid = file_name.find("invalid") == std::string::npos &&
+                              file_name.find("fail") == std::string::npos;
 
         try {
             {  // parse
@@ -80,14 +81,14 @@ int test_json_2() {
 
             {  // check expected
                 std::string expected_file_name = file_name;
-                auto pos = expected_file_name.rfind('.');
+                const auto pos = expected_file_name.rfind('.');
                 if (pos != std::string::npos) { expected_file_name.resize(pos); }
                 expected_file_name += ".expected";
 
                 uxs::filebuf ifile(expected_file_name.c_str(), "r");
                 do {
                     bool nl = true;
-                    char ch = ifile.get();
+                    auto ch = ifile.get();
                     while (ifile && (ch != '.' || !nl)) {
                         nl = ch == '\n';
                         ch = ifile.get();
@@ -99,7 +100,7 @@ int test_json_2() {
                     do {
                         switch (ch) {
                             case '[': {
-                                size_t i = 0;
+                                std::size_t i = 0;
                                 ch = ifile.get();
                                 while (ifile && uxs::is_digit{}(ch)) {
                                     i = 10U * i + ch - '0';
@@ -113,7 +114,7 @@ int test_json_2() {
                                 std::string name;
                                 ch = ifile.get();
                                 while (ifile && ch != '.' && ch != '[' && ch != '=' && ch != '\n') {
-                                    name += ch;
+                                    name += static_cast<char>(ch);
                                     ch = ifile.get();
                                 }
                                 if (!name.empty()) {
@@ -124,7 +125,7 @@ int test_json_2() {
                             case '=': {
                                 ch = ifile.get();
                                 while (ifile && ch != '\n') {
-                                    sval += ch;
+                                    sval += static_cast<char>(ch);
                                     ch = ifile.get();
                                 }
                                 eol = true;
@@ -154,11 +155,11 @@ int test_json_2() {
                     } else {
                         uxs::sconv_errc ec = uxs::sconv_errc::invalid;
                         if (sval[0] == '-') {
-                            const int32_t i32 = uxs::from_string_errc<int32_t>(sval, ec);
+                            const std::int32_t i32 = uxs::from_string_errc<std::int32_t>(sval, ec);
                             if (ec == uxs::sconv_errc::ok) {  // verify as signed 32-bit
                                 VERIFY(v->is_int() && v->as_int() == i32);
                             } else {  // verify as signed 64-bit
-                                const int64_t i64 = uxs::from_string_errc<int64_t>(sval, ec);
+                                const std::int64_t i64 = uxs::from_string_errc<std::int64_t>(sval, ec);
                                 if (ec == uxs::sconv_errc::ok) {
                                     VERIFY(v->is_int64() && v->as_int64() == i64);
                                 } else {  // verify as double
@@ -166,11 +167,11 @@ int test_json_2() {
                                 }
                             }
                         } else {
-                            const uint32_t u32 = uxs::from_string_errc<uint32_t>(sval, ec);
+                            const std::uint32_t u32 = uxs::from_string_errc<std::uint32_t>(sval, ec);
                             if (ec == uxs::sconv_errc::ok) {  // verify as unsigned 32-bit
                                 VERIFY(v->is_uint() && v->as_uint() == u32);
                             } else {  // verify as unsigned 64-bit
-                                const uint64_t u64 = uxs::from_string_errc<uint64_t>(sval, ec);
+                                const std::uint64_t u64 = uxs::from_string_errc<std::uint64_t>(sval, ec);
                                 if (ec == uxs::sconv_errc::ok) {
                                     VERIFY(v->is_uint64() && v->as_uint64() == u64);
                                 } else {  // verify as double
@@ -188,266 +189,13 @@ int test_json_2() {
             if (is_valid) { throw std::runtime_error(uxs::format("{}:{}", file_name, ex.what())); }
         }
     }
-    return 0;
-}
-
-uxs::db::value gen_random_database(std::default_random_engine& generator, int level = 0) {
-    auto get_string = [&generator](size_t max_len) {
-        const size_t sz = std::uniform_int_distribution<size_t>{0, max_len}(generator);
-        std::string s;
-        s.reserve(sz);
-        for (size_t n = 0; n != sz; ++n) {
-            const bool is_special = std::uniform_int_distribution<int>{0, 99}(generator) == 0;
-            s += is_special ? static_cast<char>(std::uniform_int_distribution<int>{1, 32}(generator)) :
-                              static_cast<char>(std::uniform_int_distribution<int>{32, 126}(generator));
-        }
-        return s;
-    };
-
-    const int case_min = level == 0 ? 8 : 0;
-    const int case_max = level < 10 ? 9 : 7;
-
-    switch (std::uniform_int_distribution<int>{case_min, case_max}(generator)) {
-        case 0: return {};
-        case 1: return std::uniform_int_distribution<int>{0, 1}(generator) == 1;
-        case 2: {
-            return std::uniform_int_distribution<int32_t>{std::numeric_limits<int32_t>::min(),
-                                                          std::numeric_limits<int32_t>::max()}(generator);
-        } break;
-        case 3: {
-            return std::uniform_int_distribution<uint32_t>{
-                static_cast<uint32_t>(std::numeric_limits<int32_t>::max()) + 1,
-                std::numeric_limits<uint32_t>::max()}(generator);
-        } break;
-        case 4: {
-            if (std::uniform_int_distribution<int>{0, 1}(generator) == 1) {
-                return std::uniform_int_distribution<int64_t>{
-                    static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1,
-                    std::numeric_limits<int64_t>::max()}(generator);
-            } else {
-                return std::uniform_int_distribution<int64_t>{
-                    std::numeric_limits<int64_t>::min(),
-                    static_cast<int64_t>(std::numeric_limits<int32_t>::min()) - 1,
-                }(generator);
-            }
-        } break;
-        case 5: {
-            return std::uniform_int_distribution<uint64_t>{
-                static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) + 1,
-                std::numeric_limits<uint64_t>::max()}(generator);
-        } break;
-        case 6: return std::uniform_real_distribution<double>{-1.e+100, 1.e+100}(generator);
-        case 7: return uxs::db::value{get_string(50)};
-        case 8: {
-            const size_t sz = std::uniform_int_distribution<size_t>{0, 20}(generator);
-            uxs::db::value v;
-            v.reserve(uxs::db::array_tag, sz);
-            for (size_t n = 0; n != sz; ++n) { v.push_back(gen_random_database(generator, level + 1)); }
-            if (sz == 0) { v = uxs::db::value(uxs::db::array_tag); }
-            return v;
-        } break;
-        case 9: {
-            const size_t sz = std::uniform_int_distribution<size_t>{0, 20}(generator);
-            uxs::db::value v;
-            for (size_t n = 0; n != sz; ++n) {
-                v.append_new(get_string(20), gen_random_database(generator, level + 1));
-            }
-            if (sz == 0) { v = uxs::db::value(uxs::db::object_tag); }
-            return v;
-        } break;
-        default: return {};
-    }
-}
-
-struct test_context {
-    explicit test_context(std::random_device& rd) : seed{rd(), rd(), rd(), rd(), rd()}, generator(seed) {}
-    std::seed_seq seed;
-    std::default_random_engine generator;
-};
-
-int test_json_bruteforce() {
-    std::random_device rd;
-
-#if defined(NDEBUG)
-    const int iter_count = 4000000;
-#else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#endif  // defined(NDEBUG)
-
-    const auto test_func = [](test_context& ctx) {
-        const auto v = gen_random_database(ctx.generator);
-        const auto s = uxs::to_string(v);
-        return uxs::db::json::parse(s) == v;
-    };
-
-    util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) { ctx.emplace_back(rd); }
-
-    using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
-
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
-
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
-
-        unsigned proc = static_cast<unsigned>(work_items.size());
-
-        if (proc == g_proc_num) {
-            thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
-                auto result = work_items[proc].get_future().try_get();
-                if (!result) { continue; }
-                if (*result) { break; }
-                thread_pool.acquire_semaphore(0);
-                VERIFY(false);
-            }
-        } else {
-            work_items.emplace_back(test_func, std::ref(ctx[proc]));
-        }
-
-        thread_pool.queue(work_items[proc]);
-    }
-
-    thread_pool.acquire_semaphore(0);
-    for (auto& item : work_items) { VERIFY(item.get_future().get()); }
-
-    return 0;
-}
-
-struct test_context_file {
-    test_context_file(std::string fname, std::random_device& rd)
-        : fname(std::move(fname)), seed{rd(), rd(), rd(), rd(), rd()}, generator(seed) {}
-    std::string fname;
-    std::seed_seq seed;
-    std::default_random_engine generator;
-};
-
-int test_json_bruteforce_file() {
-    std::random_device rd;
-
-#if defined(NDEBUG)
-    const int iter_count = 4000000;
-#else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#endif  // defined(NDEBUG)
-
-    const auto test_func = [](test_context_file& ctx) {
-        const auto v = gen_random_database(ctx.generator);
-
-        {
-            uxs::filebuf ofile(ctx.fname.c_str(), "w");
-            VERIFY(ofile);
-            uxs::print(ofile, "{:.2tP}", v);
-        }
-
-        uxs::filebuf ifile(ctx.fname.c_str(), "r");
-        return uxs::db::json::parse(ifile) == v;
-    };
-
-    util::not_relocatable_vector<test_context_file> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) {
-        ctx.emplace_back(uxs::format("{}json/test-file-{}.json", g_testdata_path, proc), rd);
-    }
-
-    using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
-
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
-
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
-
-        unsigned proc = static_cast<unsigned>(work_items.size());
-
-        if (proc == g_proc_num) {
-            thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
-                auto result = work_items[proc].get_future().try_get();
-                if (!result) { continue; }
-                if (*result) { break; }
-                thread_pool.acquire_semaphore(0);
-                VERIFY(false);
-            }
-        } else {
-            work_items.emplace_back(test_func, std::ref(ctx[proc]));
-        }
-
-        thread_pool.queue(work_items[proc]);
-    }
-
-    thread_pool.acquire_semaphore(0);
-    for (auto& item : work_items) { VERIFY(item.get_future().get()); }
-    for (const auto& item : ctx) { util::remove_file(item.fname.c_str()); }
-
-    return 0;
-}
-
-int test_json_bruteforce_object_hash() {
-    std::default_random_engine generator;
-
-#if defined(NDEBUG)
-    const int iter_count = 80000;
-#else   // defined(NDEBUG)
-    const int iter_count = 200;
-#endif  // defined(NDEBUG)
-
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
-
-        uxs::db::value v;
-        std::unordered_set<int> s;
-
-        auto check = [&v, &s, &generator]() {
-            for (int i = 0; i < 100000; ++i) {
-                int n = std::uniform_int_distribution<int>{0, 300000}(generator);
-                auto it = v.find(uxs::to_string(n));
-                if (it != v.end()) {
-                    VERIFY(s.find(n) != s.end());
-                    VERIFY((*it).value().value<int>() == n);
-                } else {
-                    VERIFY(s.find(n) == s.end());
-                }
-            }
-        };
-
-        for (int i = 0; i < 30000; ++i) {
-            int n = std::uniform_int_distribution<int>{0, 300000}(generator);
-            v.append_new(uxs::to_string(n), n);
-            s.emplace(n);
-        }
-
-        check();
-
-        for (int i = 0; i < 10000; ++i) {
-            int n = std::uniform_int_distribution<int>{0, 300000}(generator);
-            v.erase(uxs::to_string(n));
-            s.erase(n);
-        }
-
-        check();
-    }
-
-    return 0;
 }
 
 #if __cplusplus >= 201703L
-int test_json_serialize() {
-    uxs::filebuf ifile((g_testdata_path + "json/pass4.json").c_str(), "r");
+ADD_TEST_CASE_2("", "json reader and writer") {
+    const auto path_name = uxs_testsuite::TestSystem::instance().get_data_path("json/pass4.json");
+
+    uxs::filebuf ifile(path_name.c_str(), "r");
     VERIFY(ifile);
 
     const auto v_ref = uxs::db::json::parse(ifile);
@@ -471,18 +219,249 @@ int test_json_serialize() {
     }
 
     VERIFY(v == v_ref);
+}
+#endif
 
-    return 0;
+//-----------------------------------------------------------------------------
+// Bruteforce tests
+
+constexpr std::uint64_t BRUTEFORCE_N = !DEBUG_MODE ? 4000000 : 10000;
+
+uxs::db::value gen_random_database(std::default_random_engine& generator, int level = 0) {
+    auto get_string = [&generator](std::size_t max_len) {
+        const std::size_t sz = std::uniform_int_distribution<std::size_t>{0, max_len}(generator);
+        std::string s;
+        s.reserve(sz);
+        for (std::size_t n = 0; n != sz; ++n) {
+            const bool is_special = std::uniform_int_distribution<int>{0, 99}(generator) == 0;
+            s += is_special ? static_cast<char>(std::uniform_int_distribution<int>{1, 32}(generator)) :
+                              static_cast<char>(std::uniform_int_distribution<int>{32, 126}(generator));
+        }
+        return s;
+    };
+
+    const int case_min = level == 0 ? 8 : 0;
+    const int case_max = level < 10 ? 9 : 7;
+
+    switch (std::uniform_int_distribution<int>{case_min, case_max}(generator)) {
+        case 0: return {};
+        case 1: return std::uniform_int_distribution<int>{0, 1}(generator) == 1;
+        case 2: {
+            return std::uniform_int_distribution<std::int32_t>{std::numeric_limits<std::int32_t>::min(),
+                                                               std::numeric_limits<std::int32_t>::max()}(generator);
+        } break;
+        case 3: {
+            return std::uniform_int_distribution<std::uint32_t>{
+                static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) + 1,
+                std::numeric_limits<std::uint32_t>::max()}(generator);
+        } break;
+        case 4: {
+            if (std::uniform_int_distribution<int>{0, 1}(generator) == 1) {
+                return std::uniform_int_distribution<std::int64_t>{
+                    static_cast<std::int64_t>(std::numeric_limits<std::int32_t>::max()) + 1,
+                    std::numeric_limits<std::int64_t>::max()}(generator);
+            }
+            return std::uniform_int_distribution<std::int64_t>{
+                std::numeric_limits<std::int64_t>::min(),
+                static_cast<std::int64_t>(std::numeric_limits<std::int32_t>::min()) - 1,
+            }(generator);
+
+        } break;
+        case 5: {
+            return std::uniform_int_distribution<std::uint64_t>{
+                static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) + 1,
+                std::numeric_limits<std::uint64_t>::max()}(generator);
+        } break;
+        case 6: return std::uniform_real_distribution<double>{-1.e+100, 1.e+100}(generator);
+        case 7: return uxs::db::value{get_string(50)};
+        case 8: {
+            const std::size_t sz = std::uniform_int_distribution<std::size_t>{0, 20}(generator);
+            uxs::db::value v;
+            v.reserve(uxs::db::array_tag, sz);
+            for (std::size_t n = 0; n != sz; ++n) { v.push_back(gen_random_database(generator, level + 1)); }
+            if (sz == 0) { v = uxs::db::value(uxs::db::array_tag); }
+            return v;
+        } break;
+        case 9: {
+            const std::size_t sz = std::uniform_int_distribution<std::size_t>{0, 20}(generator);
+            uxs::db::value v;
+            for (std::size_t n = 0; n != sz; ++n) {
+                v.append_new(get_string(20), gen_random_database(generator, level + 1));
+            }
+            if (sz == 0) { v = uxs::db::value(uxs::db::object_tag); }
+            return v;
+        } break;
+        default: return {};
+    }
 }
 
-int test_json_bruteforce_serialize() {
-    std::random_device rd;
+struct test_context {
+    explicit test_context(std::seed_seq& seed) : generator(seed) {}
+    std::default_random_engine generator;
+};
 
-#    if defined(NDEBUG)
-    const int iter_count = 4000000;
-#    else   // defined(NDEBUG)
-    const int iter_count = 10000;
-#    endif  // defined(NDEBUG)
+ADD_TEST_CASE_2("1-bruteforce", "json reader and writer") {
+    const std::uint64_t iter_count = BRUTEFORCE_N;
+    auto& system = uxs_testsuite::TestSystem::instance();
+    auto& rd = system.get_random_device();
+    const unsigned job_count = system.get_settings().value<unsigned>("job_count");
+
+    const auto test_func = [](test_context& ctx) {
+        const auto v = gen_random_database(ctx.generator);
+        const auto s = uxs::to_string(v);
+        return uxs::db::json::parse(s) == v;
+    };
+
+    util::not_relocatable_vector<test_context> ctx(job_count);
+    for (unsigned n_job = 0; n_job < job_count; ++n_job) {
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(seed);
+    }
+
+    using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
+    util::not_relocatable_vector<work_item_t> work_items(job_count);
+
+    util::thread_pool thread_pool("", job_count);
+    thread_pool.set_semaphore(job_count);
+
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
+
+        unsigned n_job = static_cast<unsigned>(work_items.size());
+
+        if (n_job == job_count) {
+            thread_pool.acquire_semaphore(n_job - 1);
+            for (n_job = 0; n_job < job_count; ++n_job) {
+                auto result = work_items[n_job].get_future().try_get();
+                if (!result) { continue; }
+                if (*result) { break; }
+                thread_pool.acquire_semaphore(0);
+                VERIFY(false);
+            }
+        } else {
+            work_items.emplace_back(test_func, std::ref(ctx[n_job]));
+        }
+
+        thread_pool.queue(work_items[n_job]);
+    }
+
+    thread_pool.acquire_semaphore(0);
+    for (auto& item : work_items) { VERIFY(item.get_future().get()); }
+}
+
+struct test_context_file {
+    test_context_file(std::string file_name, std::seed_seq& seed) : file_name(std::move(file_name)), generator(seed) {}
+    std::string file_name;
+    std::default_random_engine generator;
+};
+
+ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (file)") {
+    const std::uint64_t iter_count = BRUTEFORCE_N;
+    auto& system = uxs_testsuite::TestSystem::instance();
+    auto& rd = system.get_random_device();
+    const unsigned job_count = system.get_settings().value<unsigned>("job_count");
+
+    const auto test_func = [](test_context_file& ctx) {
+        const auto v = gen_random_database(ctx.generator);
+
+        {
+            uxs::filebuf ofile(ctx.file_name.c_str(), "w");
+            VERIFY(ofile);
+            uxs::print(ofile, "{:.2tP}", v);
+        }
+
+        uxs::filebuf ifile(ctx.file_name.c_str(), "r");
+        return uxs::db::json::parse(ifile) == v;
+    };
+
+    util::not_relocatable_vector<test_context_file> ctx(job_count);
+    for (unsigned n_job = 0; n_job < job_count; ++n_job) {
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(system.get_data_path(uxs::format("json/test-file-{}.json", n_job)), seed);
+    }
+
+    using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
+    util::not_relocatable_vector<work_item_t> work_items(job_count);
+
+    util::thread_pool thread_pool("", job_count);
+    thread_pool.set_semaphore(job_count);
+
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
+
+        unsigned n_job = static_cast<unsigned>(work_items.size());
+
+        if (n_job == job_count) {
+            thread_pool.acquire_semaphore(n_job - 1);
+            for (n_job = 0; n_job < job_count; ++n_job) {
+                auto result = work_items[n_job].get_future().try_get();
+                if (!result) { continue; }
+                if (*result) { break; }
+                thread_pool.acquire_semaphore(0);
+                VERIFY(false);
+            }
+        } else {
+            work_items.emplace_back(test_func, std::ref(ctx[n_job]));
+        }
+
+        thread_pool.queue(work_items[n_job]);
+    }
+
+    thread_pool.acquire_semaphore(0);
+    for (auto& item : work_items) { VERIFY(item.get_future().get()); }
+    for (const auto& item : ctx) { util::remove_file(item.file_name.c_str()); }
+}
+
+ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (hash)") {
+    const std::uint64_t iter_count = BRUTEFORCE_N / 50;
+    auto& generator = uxs_testsuite::TestSystem::instance().get_random_generator();
+
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
+
+        uxs::db::value v;
+        std::unordered_set<int> s;
+
+        auto check = [&v, &s, &generator]() {
+            for (int i = 0; i < 100000; ++i) {
+                const int n = std::uniform_int_distribution<int>{0, 300000}(generator);
+                auto it = v.find(uxs::to_string(n));
+                if (it != v.end()) {
+                    VERIFY(s.find(n) != s.end());
+                    VERIFY((*it).value().value<int>() == n);
+                } else {
+                    VERIFY(s.find(n) == s.end());
+                }
+            }
+        };
+
+        for (int i = 0; i < 30000; ++i) {
+            const int n = std::uniform_int_distribution<int>{0, 300000}(generator);
+            v.append_new(uxs::to_string(n), n);
+            s.emplace(n);
+        }
+
+        check();
+
+        for (int i = 0; i < 10000; ++i) {
+            const int n = std::uniform_int_distribution<int>{0, 300000}(generator);
+            v.erase(uxs::to_string(n));
+            s.erase(n);
+        }
+
+        check();
+    }
+}
+
+#if __cplusplus >= 201703L
+ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (serialize)") {
+    const std::uint64_t iter_count = BRUTEFORCE_N;
+    auto& system = uxs_testsuite::TestSystem::instance();
+    auto& rd = system.get_random_device();
+    const unsigned job_count = system.get_settings().value<unsigned>("job_count");
 
     const auto test_func = [](test_context& ctx) {
         const auto v_ref = gen_random_database(ctx.generator);
@@ -508,55 +487,43 @@ int test_json_bruteforce_serialize() {
         return v == v_ref;
     };
 
-    util::not_relocatable_vector<test_context> ctx(g_proc_num);
-    for (unsigned proc = 0; proc < g_proc_num; ++proc) { ctx.emplace_back(rd); }
+    util::not_relocatable_vector<test_context> ctx(job_count);
+    for (unsigned n_job = 0; n_job < job_count; ++n_job) {
+        std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
+        ctx.emplace_back(seed);
+    }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(g_proc_num);
+    util::not_relocatable_vector<work_item_t> work_items(job_count);
 
-    util::thread_pool thread_pool("", g_proc_num);
-    thread_pool.set_semaphore(g_proc_num);
+    util::thread_pool thread_pool("", job_count);
+    thread_pool.set_semaphore(job_count);
 
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
 
-        unsigned proc = static_cast<unsigned>(work_items.size());
+        unsigned n_job = static_cast<unsigned>(work_items.size());
 
-        if (proc == g_proc_num) {
-            thread_pool.acquire_semaphore(proc - 1);
-            for (proc = 0; proc < g_proc_num; ++proc) {
-                auto result = work_items[proc].get_future().try_get();
+        if (n_job == job_count) {
+            thread_pool.acquire_semaphore(n_job - 1);
+            for (n_job = 0; n_job < job_count; ++n_job) {
+                auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
                 thread_pool.acquire_semaphore(0);
                 VERIFY(false);
             }
         } else {
-            work_items.emplace_back(test_func, std::ref(ctx[proc]));
+            work_items.emplace_back(test_func, std::ref(ctx[n_job]));
         }
 
-        thread_pool.queue(work_items[proc]);
+        thread_pool.queue(work_items[n_job]);
     }
 
     thread_pool.acquire_semaphore(0);
     for (auto& item : work_items) { VERIFY(item.get_future().get()); }
-
-    return 0;
 }
 #endif
 
 }  // namespace
-
-ADD_TEST_CASE("", "json reader and writer", test_json_1);
-ADD_TEST_CASE("", "json reader and writer", test_json_2);
-ADD_TEST_CASE("1-bruteforce", "json reader and writer", test_json_bruteforce);
-ADD_TEST_CASE("1-bruteforce", "json reader and writer (file)", test_json_bruteforce_file);
-ADD_TEST_CASE("1-bruteforce", "json reader and writer (hash)", test_json_bruteforce_object_hash);
-#if __cplusplus >= 201703L
-ADD_TEST_CASE("", "json reader and writer", test_json_serialize);
-ADD_TEST_CASE("1-bruteforce", "json reader and writer (serialize)", test_json_bruteforce_serialize);
-#endif

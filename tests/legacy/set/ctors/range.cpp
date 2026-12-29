@@ -1,48 +1,50 @@
-#include "uxs_testsuite/legacy/rbtree_tests.h"
+#include "uxs_tests/legacy/rbtree_tests.h"
 
 #include <uxs-legacy/set.h>
 
+#include <functional>
+#include <initializer_list>
 #include <vector>
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Src = std::vector<T>>
+template<typename Ty = TestType, typename Src = std::vector<Ty>>
 int test_range_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
         Src init;
-        uxs::set<T, std::less<T>, test_allocator<T>> s(init.begin(), init.end(), al);
+        uxs::set<Ty, std::less<Ty>, TestAllocator<Ty>> s(init.begin(), init.end(), al);
         CHECK_EMPTY(s);
         VERIFY(s.get_allocator() == al);
-        VERIFY(T::instance_count == 0);
+        VERIFY(Ty::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_detected() == 0);
     return 0;
 }
 
-template<typename Src = std::vector<T>>
+template<typename Ty = TestType, typename Src = std::vector<Ty>>
 int test_range_not_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
         Src init = {1, 2, 2, 2, 3, 3, 4, 5};
-        int tst[] = {1, 2, 3, 4, 5};
-        uxs::set<T, std::less<T>, test_allocator<T>> s(init.begin(), init.end(), al);
-        CHECK(s, 5, tst);
+        std::initializer_list<int> tst = {1, 2, 3, 4, 5};
+        uxs::set<Ty, std::less<Ty>, TestAllocator<Ty>> s(init.begin(), init.end(), al);
+        CHECK(s, tst);
         VERIFY(s.get_allocator() == al);
-        VERIFY(T::instance_count == (std::is_same<typename Src::value_type, T>::value ? 13 : 5));
-        VERIFY(T::not_empty_count == (std::is_same<typename Src::value_type, T>::value ? 13 : 5));
+        VERIFY(Ty::instance_count == (std::is_same<typename Src::value_type, Ty>::value ? 13 : 5));
+        VERIFY(Ty::not_empty_count == (std::is_same<typename Src::value_type, Ty>::value ? 13 : 5));
         VERIFY(al.get_alloc_detected() == 8);
         VERIFY(al.get_alloc_count() == 5);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }

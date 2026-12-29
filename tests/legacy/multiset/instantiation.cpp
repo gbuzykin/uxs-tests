@@ -1,9 +1,7 @@
-#include "uxs_testsuite/types.h"
+#include "uxs_testsuite/test_types.h"
 
 #include <uxs-legacy/multiset.h>
 
-using namespace uxs_testsuite;
-
 namespace uxs {
-template class multiset<T>;
+template class multiset<uxs_testsuite::TestType>;
 }  // namespace uxs

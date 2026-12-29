@@ -1,6 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
-
-#include <uxs/string_view.h>
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 #include <vector>
@@ -25,23 +23,23 @@ int test_append_empty() {
         uxs::db::value v;
         // append empty
         v.append(ins.begin(), ins.end());
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
         // append empty to not empty :
         v.append(ins2.begin(), ins2.end());
-        CHECK_OBJECT(v, ins2.size(), ins2.begin());
+        CHECK_OBJECT(v, ins2);
         v.append(ins.begin(), ins.end());
-        CHECK_OBJECT(v, ins2.size(), ins2.begin());
+        CHECK_OBJECT(v, ins2);
     }
     {
         uxs::db::value v(uxs::db::object_tag);
         // append empty
         v.append(ins.begin(), ins.end());
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
         // append empty to not empty :
         v.append(ins2.begin(), ins2.end());
-        CHECK_OBJECT(v, ins2.size(), ins2.begin());
+        CHECK_OBJECT(v, ins2);
         v.append(ins.begin(), ins.end());
-        CHECK_OBJECT(v, ins2.size(), ins2.begin());
+        CHECK_OBJECT(v, ins2);
     }
     return 0;
 }
@@ -54,7 +52,7 @@ int test_append() {
     std::initializer_list<uxs::db::value> tst = {{"1", "A"}, {"2", "B"}, {"3", "C"}, {"4", "D"},
                                                  {"5", "E"}, {"6", "F"}, {"7", "G"}, {"8", "H"}};
     v.append(ins.begin(), ins.end());
-    CHECK_OBJECT(v, tst.size(), tst.begin());
+    CHECK_OBJECT(v, tst);
     return 0;
 }
 

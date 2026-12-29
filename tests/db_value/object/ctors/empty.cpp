@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 using namespace uxs_testsuite;
 
@@ -25,7 +25,7 @@ int test_empty() {
     MUST_THROW(v.as_double());
     MUST_THROW(v.as_string());
     MUST_THROW(v.as_string_view());
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 

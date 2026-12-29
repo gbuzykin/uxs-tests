@@ -1,8 +1,8 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 namespace {
 
-int test_string_value_null() {
+ADD_TEST_CASE_2("", "db::value") {  // null
     uxs::db::value v;
     VERIFY(v.type() == uxs::db::dtype::null);
     VERIFY(v.is_null());
@@ -29,10 +29,9 @@ int test_string_value_null() {
     MUST_THROW(v.at(0));
     VERIFY(v["0"].is_null());
     VERIFY(v.is_object());
-    return 0;
 }
 
-int test_string_value_bool() {
+ADD_TEST_CASE_2("", "db::value") {  // bool
     {
         uxs::db::value v(true);
         VERIFY(v.type() == uxs::db::dtype::boolean);
@@ -89,10 +88,9 @@ int test_string_value_bool() {
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_int() {
+ADD_TEST_CASE_2("", "db::value") {  // int
     {
         uxs::db::value v(0);
         VERIFY(v.type() == uxs::db::dtype::integer);
@@ -174,10 +172,9 @@ int test_string_value_int() {
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_uint() {
+ADD_TEST_CASE_2("", "db::value") {  // uint
     {
         uxs::db::value v(0U);
         VERIFY(v.type() == uxs::db::dtype::unsigned_integer);
@@ -259,12 +256,11 @@ int test_string_value_uint() {
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_int64() {
+ADD_TEST_CASE_2("", "db::value") {  // int64
     {
-        uxs::db::value v(int64_t(0));
+        uxs::db::value v(std::int64_t(0));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -289,7 +285,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(123));
+        uxs::db::value v(std::int64_t(123));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -314,7 +310,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(-123));
+        uxs::db::value v(std::int64_t(-123));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -339,7 +335,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(3000000000LL));
+        uxs::db::value v(std::int64_t(3000000000LL));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -364,7 +360,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(-3000000000LL));
+        uxs::db::value v(std::int64_t(-3000000000LL));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -389,7 +385,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(1000000000000000LL));
+        uxs::db::value v(std::int64_t(1000000000000000LL));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -414,7 +410,7 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(-1000000000000000LL));
+        uxs::db::value v(std::int64_t(-1000000000000000LL));
         VERIFY(v.type() == uxs::db::dtype::long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -438,17 +434,16 @@ int test_string_value_int64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(123));
+        uxs::db::value v(std::int64_t(123));
         VERIFY(&v[0] == &v);
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_uint64() {
+ADD_TEST_CASE_2("", "db::value") {  // uint64
     {
-        uxs::db::value v(uint64_t(0U));
+        uxs::db::value v(std::uint64_t(0U));
         VERIFY(v.type() == uxs::db::dtype::unsigned_long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -473,7 +468,7 @@ int test_string_value_uint64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(uint64_t(123U));
+        uxs::db::value v(std::uint64_t(123U));
         VERIFY(v.type() == uxs::db::dtype::unsigned_long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -498,7 +493,7 @@ int test_string_value_uint64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(uint64_t(3000000000U));
+        uxs::db::value v(std::uint64_t(3000000000U));
         VERIFY(v.type() == uxs::db::dtype::unsigned_long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -523,7 +518,7 @@ int test_string_value_uint64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(uint64_t(1000000000000000U));
+        uxs::db::value v(std::uint64_t(1000000000000000U));
         VERIFY(v.type() == uxs::db::dtype::unsigned_long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -548,7 +543,7 @@ int test_string_value_uint64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(uint64_t(10000000000000000000ULL));
+        uxs::db::value v(std::uint64_t(10000000000000000000ULL));
         VERIFY(v.type() == uxs::db::dtype::unsigned_long_integer);
         VERIFY(!v.is_null());
         VERIFY(!v.is_bool());
@@ -573,15 +568,14 @@ int test_string_value_uint64() {
         MUST_THROW(v.as_string_view());
     }
     {
-        uxs::db::value v(int64_t(123U));
+        uxs::db::value v(std::int64_t(123U));
         VERIFY(&v[0] == &v);
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_double() {
+ADD_TEST_CASE_2("", "db::value") {  // double
     {
         uxs::db::value v(0.);
         VERIFY(v.type() == uxs::db::dtype::double_precision);
@@ -862,10 +856,9 @@ int test_string_value_double() {
         MUST_THROW(v.at(1));
         MUST_THROW(v["0"]);
     }
-    return 0;
 }
 
-int test_string_value_string() {
+ADD_TEST_CASE_2("", "db::value") {  // string
     {
         uxs::db::value v("hello");
         VERIFY(v.type() == uxs::db::dtype::string);
@@ -901,7 +894,7 @@ int test_string_value_string() {
         uxs::db::value v("");
         VERIFY(v.type() == uxs::db::dtype::string);
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "hello";
         VERIFY(v.as_string_view() == "hello");
     }
@@ -909,7 +902,7 @@ int test_string_value_string() {
         uxs::db::value v("");
         VERIFY(v.type() == uxs::db::dtype::string);
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("hello");
         VERIFY(v.as_string_view() == "hello");
     }
@@ -917,7 +910,7 @@ int test_string_value_string() {
         uxs::db::value v(123);
         VERIFY(v.type() == uxs::db::dtype::integer);
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "hello";
         VERIFY(v.as_string_view() == "hello");
     }
@@ -925,7 +918,7 @@ int test_string_value_string() {
         uxs::db::value v(123);
         VERIFY(v.type() == uxs::db::dtype::integer);
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("hello");
         VERIFY(v.as_string_view() == "hello");
     }
@@ -963,7 +956,7 @@ int test_string_value_string() {
         v = "HE";
         VERIFY(v.as_string_view() == "HE");
         v = "";
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = "ME";
         VERIFY(v.as_string_view() == "ME");
         v = "HELLO-MORE-MORE-MORE-MORE-MORE-MORE-MORE";
@@ -981,7 +974,7 @@ int test_string_value_string() {
         v = uxs::db::value("HE");
         VERIFY(v.as_string_view() == "HE");
         v = uxs::db::value("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         v = uxs::db::value("ME");
         VERIFY(v.as_string_view() == "ME");
         v = uxs::db::value("HELLO-MORE-MORE-MORE-MORE-MORE-MORE-MORE");
@@ -1009,7 +1002,7 @@ int test_string_value_string() {
         VERIFY(v.as_string_view() == "hello-hello-hello-hello-hello-hello");
         VERIFY(v.as_c_string() == std::string_view{"hello-hello-hello-hello-hello-hello"});
         v.clear();
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {
@@ -1024,12 +1017,12 @@ int test_string_value_string() {
     }
     {
         uxs::db::value v("");
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {
         uxs::db::value v(uxs::db::string_tag);
-        VERIFY(v.as_string_view() == "");
+        VERIFY(v.as_string_view().empty());
         VERIFY(v.as_c_string() == std::string_view{""});
     }
     {
@@ -1043,10 +1036,9 @@ int test_string_value_string() {
     VERIFY(uxs::db::value("-1000000000000000").as_int64() == -1000000000000000LL);
     VERIFY(uxs::db::value("10000000000000000000").as_uint64() == 10000000000000000000ULL);
     VERIFY(uxs::db::value("12.334567").as_double() == 12.334567);
-    return 0;
 }
 
-int test_string_value_getters() {
+ADD_TEST_CASE_2("", "db::value") {  // getters
     uxs::db::value v = -100.;
     VERIFY(v.get_int() && *v.get_int() == -100 && !v.get_uint());
     VERIFY(v.is_int() && v.as_int() == -100);
@@ -1076,18 +1068,6 @@ int test_string_value_getters() {
     VERIFY(*ll.get<float>() == 10.F);
     VERIFY(*ll.get<double>() == 10.);
     VERIFY(*ll.get<long double>() == 10.);
-
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "db::value", test_string_value_null);
-ADD_TEST_CASE("", "db::value", test_string_value_bool);
-ADD_TEST_CASE("", "db::value", test_string_value_int);
-ADD_TEST_CASE("", "db::value", test_string_value_uint);
-ADD_TEST_CASE("", "db::value", test_string_value_int64);
-ADD_TEST_CASE("", "db::value", test_string_value_uint64);
-ADD_TEST_CASE("", "db::value", test_string_value_double);
-ADD_TEST_CASE("", "db::value", test_string_value_string);
-ADD_TEST_CASE("", "db::value", test_string_value_getters);

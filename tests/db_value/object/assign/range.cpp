@@ -1,6 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
-
-#include <uxs/string_view.h>
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 #include <vector>
@@ -14,7 +12,7 @@ int test_range_empty_to_empty() {
     Src src;
     uxs::db::value v(uxs::db::object_tag);
     v.assign(src.begin(), src.end());
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 
@@ -23,7 +21,7 @@ int test_range_not_empty_to_empty() {
     Src src = {{"1", "A"}, {"2", "B"}, {"3", "C"}, {"4", "D"}, {"5", "E"}};
     uxs::db::value v(uxs::db::object_tag);
     v.assign(src.begin(), src.end());
-    CHECK_OBJECT(v, src.size(), src.begin());
+    CHECK_OBJECT(v, src);
     return 0;
 }
 
@@ -33,7 +31,7 @@ int test_range_more() {
     Src src = {{"11", "a"}, {"12", "b"}, {"13", "c"}, {"14", "d"}, {"15", "e"}, {"16", "f"}, {"17", "g"}};
     uxs::db::value v(init);
     v.assign(src.begin(), src.end());
-    CHECK_OBJECT(v, src.size(), src.begin());
+    CHECK_OBJECT(v, src);
     return 0;
 }
 
@@ -44,7 +42,7 @@ int test_range_less() {
     Src src = {{"11", "a"}, {"12", "b"}, {"13", "c"}, {"14", "d"}, {"15", "e"}};
     uxs::db::value v(init);
     v.assign(src.begin(), src.end());
-    CHECK_OBJECT(v, src.size(), src.begin());
+    CHECK_OBJECT(v, src);
     return 0;
 }
 
@@ -54,7 +52,7 @@ int test_range_same_amount() {
     Src src = {{"11", "a"}, {"12", "b"}, {"13", "c"}, {"14", "d"}, {"15", "e"}};
     uxs::db::value v(init);
     v.assign(src.begin(), src.end());
-    CHECK_OBJECT(v, src.size(), src.begin());
+    CHECK_OBJECT(v, src);
     return 0;
 }
 
@@ -64,7 +62,7 @@ int test_range_empty_to_not_empty() {
     Src src;
     uxs::db::value v(init);
     v.assign(src.begin(), src.end());
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 

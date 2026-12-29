@@ -1,8 +1,6 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
-#include <list>
-#include <vector>
 
 using namespace uxs_testsuite;
 
@@ -20,7 +18,7 @@ int test_range_not_empty_to_empty() {
     std::initializer_list<uxs::db::value> tst = {"10", "10", "10", "10", "10"};
     uxs::db::value v(uxs::db::array_tag);
     v.assign(uxs::db::array_tag, 5, "10");
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -32,7 +30,7 @@ int test_range_more_no_realloc() {
     auto r = v.as_array();
     v.assign(uxs::db::array_tag, 7, "10");
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -43,7 +41,7 @@ int test_range_more_needs_realloc() {
     auto r = v.as_array();
     v.assign(uxs::db::array_tag, 11, "10");
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -54,7 +52,7 @@ int test_range_less() {
     auto r = v.as_array();
     v.assign(uxs::db::array_tag, 5, "10");
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -65,7 +63,7 @@ int test_range_same_amount() {
     auto r = v.as_array();
     v.assign(uxs::db::array_tag, 5, "10");
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 

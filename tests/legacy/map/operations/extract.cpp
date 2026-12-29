@@ -2,14 +2,16 @@
 
 #include <uxs-legacy/map.h>
 
+#include <functional>
+
 using namespace uxs_testsuite;
 
 namespace {
 
 int test_extract() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
-    uxs::map<T, std::string, std::less<T>, test_allocator<std::pair<const T, std::string>>> m(al);
+    uxs::map<TestType, std::string, std::less<TestType>, TestAllocator<std::pair<const TestType, std::string>>> m(al);
     m.emplace(1, "aaa");
     auto nh4 = m.extract(1);
     using key_type = std::decay_t<decltype(nh4)>::key_type;

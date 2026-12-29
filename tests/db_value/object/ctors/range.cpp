@@ -1,6 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
-
-#include <uxs/string_view.h>
+#include "uxs_tests/db_value_tests.h"
 
 #include <vector>
 
@@ -12,7 +10,7 @@ template<typename Src>
 int test_range_empty() {
     Src init;
     uxs::db::value v(init.begin(), init.end());
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 
@@ -20,7 +18,7 @@ template<typename Src>
 int test_range_not_empty() {
     Src init = {{"1", "A"}, {"2", "B"}, {"3", "C"}, {"4", "D"}, {"5", "E"}};
     uxs::db::value v(init.begin(), init.end());
-    CHECK_OBJECT(v, init.size(), init.begin());
+    CHECK_OBJECT(v, init);
     return 0;
 }
 
@@ -28,7 +26,7 @@ template<typename Src>
 int test_range_make_object_empty() {
     Src init;
     uxs::db::value v(uxs::db::object_tag, init.begin(), init.end());
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 

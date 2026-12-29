@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -17,7 +17,7 @@ int test_pop_back() {
     std::initializer_list<uxs::db::value> tst = {"1", "2", "3", "4"};
     uxs::db::value v(init);
     v.pop_back();
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 

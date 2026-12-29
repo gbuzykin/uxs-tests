@@ -1,51 +1,40 @@
 #include "uxs_testsuite/suite.h"
 
-#include <uxs/db/value.h>
 #include <uxs/iterator.h>
-#include <uxs/string_view.h>
 
 #include <vector>
 
-using namespace uxs_testsuite;
+STATIC_VERIFY(uxs::db::detail::is_object_node_initializer<char, std::allocator<char>,
+                                                          std::pair<std::string_view, uxs::db::value>>::value);
+STATIC_VERIFY(uxs::db::detail::is_object_node_initializer<
+              wchar_t, std::allocator<wchar_t>, std::pair<std::wstring_view, uxs::db::basic_value<wchar_t>>>::value);
+STATIC_VERIFY(!uxs::db::detail::is_object_node_initializer<char, std::allocator<char>,
+                                                           std::pair<std::wstring_view, uxs::db::value>>::value);
+STATIC_VERIFY(!uxs::db::detail::is_object_node_initializer<char, int, int>::value);
 
-static_assert(
-    uxs::db::detail::is_object_item<char, std::allocator<char>, std::pair<std::string_view, uxs::db::value>>::value, "");
-static_assert(uxs::db::detail::is_object_item<wchar_t, std::allocator<wchar_t>,
-                                              std::pair<std::wstring_view, uxs::db::basic_value<wchar_t>>>::value,
-              "");
-static_assert(
-    !uxs::db::detail::is_object_item<char, std::allocator<char>, std::pair<std::wstring_view, uxs::db::value>>::value,
-    "");
-static_assert(!uxs::db::detail::is_object_item<char, int, int>::value, "");
-
-static_assert(std::is_same<decltype(uxs::db::detail::get<0>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&>())),
-                           std::string_view>::value,
-              "");
-static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&>())),
-                           uxs::db::value&>::value,
-              "");
-static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<const uxs::db::detail::object_item<char, std::allocator<char>>&>())),
-                           const uxs::db::value&>::value,
-              "");
-static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<uxs::db::detail::object_item<char, std::allocator<char>>&&>())),
-                           uxs::db::value&&>::value,
-              "");
-static_assert(std::is_same<decltype(uxs::db::detail::get<1>(
-                               std::declval<const uxs::db::detail::object_item<char, std::allocator<char>>&&>())),
-                           const uxs::db::value&>::value,
-              "");
+STATIC_VERIFY(std::is_same<decltype(uxs::db::detail::get<0>(
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&>())),
+                           std::string_view>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::detail::get<1>(
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&>())),
+                           uxs::db::value&>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::detail::get<1>(
+                               std::declval<const uxs::db::detail::object_node<char, std::allocator<char>>&>())),
+                           const uxs::db::value&>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::detail::get<1>(
+                               std::declval<uxs::db::detail::object_node<char, std::allocator<char>>&&>())),
+                           uxs::db::value&&>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::detail::get<1>(
+                               std::declval<const uxs::db::detail::object_node<char, std::allocator<char>>&&>())),
+                           const uxs::db::value&>::value);
 
 namespace {
 
-int test_array_iterator() {
+ADD_TEST_CASE_2("", "db::value") {  // array iterators
     std::vector<std::string_view> keys{"0", "1", "2", "3"};
     std::vector<int> init{1, 2, 3, 4};
     uxs::db::value v(init.begin(), init.end());
-    size_t n = 0;
+    std::size_t n = 0;
 
     n = 0;
     for (auto it = v.begin(); it != v.end(); ++it) {
@@ -149,14 +138,12 @@ int test_array_iterator() {
         ++n;
     }
 #endif  // __cplusplus >= 201703L
-
-    return 0;
 }
 
-int test_object_iterator() {
+ADD_TEST_CASE_2("", "db::value") {  // object iterators
     std::vector<std::pair<std::string, int>> init{{"A", 1}, {"B", 2}, {"C", 3}, {"D", 4}};
     uxs::db::value v(init.begin(), init.end());
-    size_t n = 0;
+    std::size_t n = 0;
 
     n = 0;
     for (auto it = v.begin(); it != v.end(); ++it) {
@@ -317,11 +304,6 @@ int test_object_iterator() {
         ++n;
     }
 #endif  // __cplusplus >= 201703L
-
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "db::value", test_array_iterator);
-ADD_TEST_CASE("", "db::value", test_object_iterator);

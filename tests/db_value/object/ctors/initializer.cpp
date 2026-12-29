@@ -1,6 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
-
-#include <uxs/string_view.h>
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -12,11 +10,11 @@ int test_initializer_empty() {
     {
         std::initializer_list<uxs::db::value> init;
         uxs::db::value v(init);
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
     }
     {
         uxs::db::value v(uxs::db::object_tag);
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
     }
     return 0;
 }
@@ -24,7 +22,7 @@ int test_initializer_empty() {
 int test_initializer_not_empty() {
     std::initializer_list<uxs::db::value> init = {{"1", "A"}, {"2", "B"}, {"3", "C"}, {"4", "D"}, {"5", "E"}};
     uxs::db::value v(init);
-    CHECK_OBJECT(v, init.size(), init.begin());
+    CHECK_OBJECT(v, init);
     return 0;
 }
 
@@ -32,11 +30,11 @@ int test_initializer_make_object_empty() {
     {
         std::initializer_list<std::pair<std::string_view, uxs::db::value>> init;
         uxs::db::value v(uxs::db::object_tag, init);
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
     }
     {
         uxs::db::value v(uxs::db::object_tag);
-        CHECK_RECORD_EMPTY(v);
+        CHECK_OBJECT_EMPTY(v);
     }
     return 0;
 }

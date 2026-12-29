@@ -1,26 +1,28 @@
-#include "uxs_testsuite/dynarray_tests.h"
+#include "uxs_tests/dynarray_tests.h"
+
+#include <initializer_list>
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_pop_back() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
         std::initializer_list<Ty> init = {1, 2, 3, 4, 5};
-        int tst[] = {1, 2, 3, 4};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(init, al);
+        std::initializer_list<int> tst = {1, 2, 3, 4};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(init, al);
         al.reset_alloc_detected();
         v.pop_back();
-        CHECK(v, 4, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 9);
+        VERIFY(Ty::instance_count == 9);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }

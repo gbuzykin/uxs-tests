@@ -2,12 +2,9 @@
 
 #include <uxs/algorithm.h>
 #include <uxs/iterator.h>
-#include <uxs/type_traits.h>
-#include <uxs/utility.h>
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <iterator>
 #include <list>
 #include <map>
@@ -15,60 +12,59 @@
 #include <tuple>
 #include <vector>
 
-using namespace uxs_testsuite;
+STATIC_VERIFY(est::is_boolean<bool>::value);
+STATIC_VERIFY(!est::is_boolean<int>::value);
+STATIC_VERIFY(est::is_character<char>::value);
+STATIC_VERIFY(est::is_character<wchar_t>::value);
+STATIC_VERIFY(est::is_character<char16_t>::value);
+STATIC_VERIFY(est::is_character<char32_t>::value);
+STATIC_VERIFY(!est::is_character<int>::value);
+STATIC_VERIFY(est::is_defined<est::array_element<std::string>>::value);
+STATIC_VERIFY(!est::is_defined<est::array_element<int>>::value);
 
-static_assert(est::is_boolean<bool>::value, "");
-static_assert(!est::is_boolean<int>::value, "");
-static_assert(est::is_character<char>::value, "");
-static_assert(est::is_character<wchar_t>::value, "");
-static_assert(est::is_character<char16_t>::value, "");
-static_assert(est::is_character<char32_t>::value, "");
-static_assert(!est::is_character<int>::value, "");
-static_assert(is_defined<est::array_element<std::string>>::value, "");
-static_assert(!is_defined<est::array_element<int>>::value, "");
+STATIC_VERIFY(std::conjunction<>::value);
+STATIC_VERIFY(!std::conjunction<std::false_type>::value);
+STATIC_VERIFY(std::conjunction<std::true_type>::value);
+STATIC_VERIFY(!std::conjunction<std::false_type, std::false_type>::value);
+STATIC_VERIFY(!std::conjunction<std::true_type, std::false_type>::value);
+STATIC_VERIFY(!std::conjunction<std::false_type, std::true_type>::value);
+STATIC_VERIFY(std::conjunction<std::true_type, std::true_type>::value);
 
-static_assert(std::conjunction<>::value, "");
-static_assert(!std::conjunction<std::false_type>::value, "");
-static_assert(std::conjunction<std::true_type>::value, "");
-static_assert(!std::conjunction<std::false_type, std::false_type>::value, "");
-static_assert(!std::conjunction<std::true_type, std::false_type>::value, "");
-static_assert(!std::conjunction<std::false_type, std::true_type>::value, "");
-static_assert(std::conjunction<std::true_type, std::true_type>::value, "");
+STATIC_VERIFY(!std::disjunction<>::value);
+STATIC_VERIFY(!std::disjunction<std::false_type>::value);
+STATIC_VERIFY(std::disjunction<std::true_type>::value);
+STATIC_VERIFY(!std::disjunction<std::false_type, std::false_type>::value);
+STATIC_VERIFY(std::disjunction<std::true_type, std::false_type>::value);
+STATIC_VERIFY(std::disjunction<std::false_type, std::true_type>::value);
+STATIC_VERIFY(std::disjunction<std::true_type, std::true_type>::value);
 
-static_assert(!std::disjunction<>::value, "");
-static_assert(!std::disjunction<std::false_type>::value, "");
-static_assert(std::disjunction<std::true_type>::value, "");
-static_assert(!std::disjunction<std::false_type, std::false_type>::value, "");
-static_assert(std::disjunction<std::true_type, std::false_type>::value, "");
-static_assert(std::disjunction<std::false_type, std::true_type>::value, "");
-static_assert(std::disjunction<std::true_type, std::true_type>::value, "");
+STATIC_VERIFY(std::negation<std::false_type>::value);
+STATIC_VERIFY(!std::negation<std::true_type>::value);
 
-static_assert(std::negation<std::false_type>::value, "");
-static_assert(!std::negation<std::true_type>::value, "");
+STATIC_VERIFY(est::minimum<std::integral_constant<int, 3>>::value == 3);
+STATIC_VERIFY(est::minimum<std::integral_constant<int, 3>, std::integral_constant<int, 2>>::value == 2);
+STATIC_VERIFY(est::minimum<std::integral_constant<int, 3>, std::integral_constant<int, 4>,
+                           std::integral_constant<int, 1>>::value == 1);
 
-static_assert(est::minimum<std::integral_constant<int, 3>>::value == 3, "");
-static_assert(est::minimum<std::integral_constant<int, 3>, std::integral_constant<int, 2>>::value == 2, "");
-static_assert(est::minimum<std::integral_constant<int, 3>, std::integral_constant<int, 4>,
-                           std::integral_constant<int, 1>>::value == 1,
-              "");
+STATIC_VERIFY(est::maximum<std::integral_constant<int, 3>>::value == 3);
+STATIC_VERIFY(est::maximum<std::integral_constant<int, 3>, std::integral_constant<int, 2>>::value == 3);
+STATIC_VERIFY(est::maximum<std::integral_constant<int, 3>, std::integral_constant<int, 4>,
+                           std::integral_constant<int, 1>>::value == 4);
 
-static_assert(est::maximum<std::integral_constant<int, 3>>::value == 3, "");
-static_assert(est::maximum<std::integral_constant<int, 3>, std::integral_constant<int, 2>>::value == 3, "");
-static_assert(est::maximum<std::integral_constant<int, 3>, std::integral_constant<int, 4>,
-                           std::integral_constant<int, 1>>::value == 4,
-              "");
+STATIC_VERIFY(
+    est::sum<std::integral_constant<int, 3>, std::integral_constant<int, 4>, std::integral_constant<int, 1>>::value ==
+    8);
 
-static_assert(
-    est::sum<std::integral_constant<int, 3>, std::integral_constant<int, 4>, std::integral_constant<int, 1>>::value == 8,
-    "");
-
-static_assert(std::is_same<est::type_pack_element<0, int, float, void*>::type, int>::value, "");
-static_assert(std::is_same<est::type_pack_element<1, int, float, void*>::type, float>::value, "");
-static_assert(std::is_same<est::type_pack_element<2, int, float, void*>::type, void*>::value, "");
+STATIC_VERIFY(std::is_same<est::type_pack_element<0, int, float, void*>::type, int>::value);
+STATIC_VERIFY(std::is_same<est::type_pack_element<1, int, float, void*>::type, float>::value);
+STATIC_VERIFY(std::is_same<est::type_pack_element<2, int, float, void*>::type, void*>::value);
 
 namespace {
 
-int test_algorithm_0() {
+//-----------------------------------------------------------------------------
+// Sanity tests
+
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::string> v{"a", "b", "c", "d", "e"};
     VERIFY(uxs::find(v, "d") == std::make_pair(std::find(v.begin(), v.end(), "d"), true));
     VERIFY(uxs::find(v, "f") == std::make_pair(v.end(), false));
@@ -88,11 +84,9 @@ int test_algorithm_0() {
     VERIFY(uxs::contains(m, value_type{"d", 4}));
     VERIFY(!uxs::contains(m, value_type{"d", 5}));
     VERIFY(!uxs::contains(m, "f"));
-
-    return 0;
 }
 
-int test_algorithm_1() {
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::string> v{"a", "b", "b", "b", "c", "c", "c", "c", "d", "e"};
     VERIFY(uxs::erase(v, "b") == 3 && v.size() == 7);
     VERIFY(uxs::erase_if(v, [](const std::string& s) { return s == "c"; }) == 4 && v.size() == 3);
@@ -117,10 +111,9 @@ int test_algorithm_1() {
     std::vector<std::string> v1;
     uxs::erase_range(v1, v1);
     uxs::erase(v1, "aa");
-    return 0;
 }
 
-int test_algorithm_2() {
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::string> v{"a", "b", "b", "b", "c", "c", "c", "c", "d", "e"};
     uxs::erase_duplicates(v);
     VERIFY(v == decltype(v){"a", "b", "c", "d", "e"});
@@ -128,16 +121,14 @@ int test_algorithm_2() {
     std::list<std::string> l{"a", "b", "b", "b", "c", "c", "c", "c", "d", "e"};
     uxs::erase_duplicates(l);
     VERIFY(l == decltype(l){"a", "b", "c", "d", "e"});
-    return 0;
 }
 
-int test_algorithm_3() {
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::string> v{"a", "b", "c", "d", "e"};
     uxs::emplace_at(v, 3, "f");
     VERIFY(v == decltype(v){"a", "b", "c", "f", "d", "e"});
     uxs::erase_at(v, 2);
     VERIFY(v == decltype(v){"a", "b", "f", "d", "e"});
-    return 0;
 }
 
 struct key {
@@ -155,7 +146,7 @@ struct is_equal_to {
     }
 };
 
-int test_algorithm_4() {
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::pair<std::string, int>> v{{"a", 0}, {"b", 1}, {"b", 2}, {"b", 3}, {"c", 4},
                                                {"c", 5}, {"c", 6}, {"c", 7}, {"d", 8}, {"e", 9}};
 
@@ -174,10 +165,9 @@ int test_algorithm_4() {
 
     VERIFY(uxs::binary_contains(v, "c", key{}));
     VERIFY(!uxs::binary_contains(v, "cc", key{}));
-    return 0;
 }
 
-int test_algorithm_5() {
+ADD_TEST_CASE_2("", "algorithm") {
     std::vector<std::pair<std::string, int>> v{{"a", 1}, {"b", 2}, {"c", 3}, {"d", 4}, {"e", 5}};
     using value_type = std::decay_t<decltype(v)>::value_type;
 
@@ -216,79 +206,86 @@ int test_algorithm_5() {
     VERIFY(*uxs::binary_erase_one(v, "bb", key{}) == value_type{"c", 3});
     VERIFY(v.size() == 6);
 
-    std::vector<std::tuple<std::string, int, double>> v1, v2;
+    std::vector<std::tuple<std::string, int, double>> v1;
+    std::vector<std::tuple<std::string, int, double>> v2;
     for (const auto& item : v1) { uxs::binary_insert_new(v2, item, key{}); }
-    return 0;
 }
 
-void test_algorithm_binary_search(int iter_count) {
+ADD_TEST_CASE_2("", "algorithm") {
+    std::vector<int> v1{2, 5, 8, 22, 9, 5};
+    std::vector<double> v2{4., 8.5, 9.5, 2., 7., 2.5};
+
+    {
+        std::size_t c = 0;
+        int s1 = 0;
+        auto result = uxs::loop_for(v1, [&](const int& v1) {
+            s1 += v1;
+            ++c;
+        });
+        VERIFY(result == v1.end());
+        VERIFY(c == 6 && s1 == 51);
+    }
+
+    {
+        std::size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        auto result = uxs::loop_for(
+            v1,
+            [&](const int& v1, const double& v2) {
+                s1 += v1;
+                s2 += v2;
+                ++c;
+            },
+            v2.begin());
+        VERIFY(result == v1.end());
+        VERIFY(c == 6 && s1 == 51 && s2 == 33.5);
+    }
+
+    {
+        std::size_t c = 0;
+        int s1 = 0;
+        double s2 = 0;
+        auto result = uxs::loop_for(
+            v1,
+            [&](const int& v1, const double& v2) {
+                s1 += v1;
+                s2 += v2;
+                ++c;
+                return v1 != 22;
+            },
+            v2.begin());
+        VERIFY(result == v1.begin() + 3);
+        VERIFY(c == 4 && s1 == 37 && s2 == 24.);
+    }
+}
+
+//-----------------------------------------------------------------------------
+// Bruteforce tests
+
+constexpr std::uint64_t BRUTEFORCE_N = !DEBUG_MODE ? 1000000 : 100000;
+
+ADD_TEST_CASE_2("1-bruteforce", "algorithm") {
+    const std::uint64_t iter_count = BRUTEFORCE_N;
+    auto& generator = uxs_testsuite::TestSystem::instance().get_random_generator();
+    std::uniform_int_distribution<int> d(0, 100000);
+
     std::array<int, 500> a;
 
-    srand(0);
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
 
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
-
-        for (size_t i = 0; i < a.size(); ++i) { a[i] = rand() % 100000; }
+        for (std::size_t i = 0; i < a.size(); ++i) { a[i] = d(generator); }
         std::sort(a.begin(), a.end());
 
-        int k = rand() % 100000;
-        auto lower = uxs::lower_bound(a, k);
-        auto upper = uxs::upper_bound(a, k);
+        const int k = d(generator);
+        const auto lower = uxs::lower_bound(a, k);  // NOLINT(readability-qualified-auto)
+        const auto upper = uxs::upper_bound(a, k);  // NOLINT(readability-qualified-auto)
         VERIFY(std::lower_bound(a.begin(), a.end(), k) == lower);
         VERIFY(std::upper_bound(a.begin(), a.end(), k) == upper);
         VERIFY(uxs::equal_range(a, k) == std::make_pair(lower, upper));
     }
 }
 
-int test_for_loop_0() {
-    std::vector<int> v1{2, 5, 8, 22, 9, 5};
-    std::vector<double> v2{4., 8.5, 9.5, 2., 7., 2.5};
-
-    size_t c = 0;
-    int s1 = 0;
-    double s2 = 0;
-    VERIFY(uxs::loop_for(v1, [&](const int& v1) { s1 += v1, ++c; }) == v1.end());
-    VERIFY(c == 6 && s1 == 51);
-
-    c = 0, s1 = 0, s2 = 0;
-    VERIFY(uxs::loop_for(v1, [&](const int& v1, const double& v2) { s1 += v1, s2 += v2, ++c; }, v2.begin()) == v1.end());
-    VERIFY(c == 6 && s1 == 51 && s2 == 33.5);
-
-    c = 0, s1 = 0, s2 = 0;
-    VERIFY(uxs::loop_for(
-               v1,
-               [&](const int& v1, const double& v2) {
-                   s1 += v1, s2 += v2, ++c;
-                   return v1 != 22;
-               },
-               v2.begin()) == v1.begin() + 3);
-    VERIFY(c == 4 && s1 == 37 && s2 == 24.);
-    return 0;
-}
-
-int test_bruteforce_binary_search() {
-#if defined(NDEBUG)
-    const int N = 1000000;
-#else   // defined(NDEBUG)
-    const int N = 100000;
-#endif  // defined(NDEBUG)
-    test_algorithm_binary_search(N);
-    return 0;
-}
-
 }  // namespace
-
-ADD_TEST_CASE("", "algorithm", test_algorithm_0);
-ADD_TEST_CASE("", "algorithm", test_algorithm_1);
-ADD_TEST_CASE("", "algorithm", test_algorithm_2);
-ADD_TEST_CASE("", "algorithm", test_algorithm_3);
-ADD_TEST_CASE("", "algorithm", test_algorithm_4);
-ADD_TEST_CASE("", "algorithm", test_algorithm_5);
-ADD_TEST_CASE("", "algorithm", test_for_loop_0);
-
-ADD_TEST_CASE("1-bruteforce", "algorithm", test_bruteforce_binary_search);

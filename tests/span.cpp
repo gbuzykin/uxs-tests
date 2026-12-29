@@ -1,12 +1,10 @@
 #include "uxs_testsuite/suite.h"
 
-#include <uxs/span.h>
-
 #include <vector>
 
 namespace {
 
-int test_span_1() {
+ADD_TEST_CASE_2("", "span") {
     int* p = nullptr;
     const int* cp = nullptr;
     est::span<int> s(p, 10);
@@ -25,9 +23,6 @@ int test_span_1() {
 
     est::span<int> s11(s5);
     s11 = s5;
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "span", test_span_1);

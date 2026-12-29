@@ -1,179 +1,154 @@
-#include "uxs_testsuite/legacy/list_tests.h"
+#include "uxs_tests/legacy/list_tests.h"
 
 #include <uxs-legacy/pool_allocator.h>
 
+#include <iterator>
+#include <limits>
 #include <list>
-#include <random>
-
-using namespace uxs_testsuite;
 
 namespace {
 
-// --------------------------------------------
+constexpr std::uint64_t BRUTEFORCE_N = !DEBUG_MODE ? 500000000 : 5000000;
 
 template<typename ListType>
-void list_test(int iter_count, bool log = false) {
+void list_test(std::uint64_t iter_count) {
     using value_type = typename ListType::value_type;
 
-    std::default_random_engine gen;
+    auto& generator = uxs_testsuite::TestSystem::instance().get_random_generator();
     std::uniform_int_distribution<int> d(0, std::numeric_limits<int>::max());
 
     ListType l;
     std::list<value_type> l_ref;
+    l.resize(100);
+    l_ref.resize(100);
 
-    if (log) { uxs::stdbuf::out().endl(); }
+    const char* op_tag = "";
 
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
 
-        int act = d(gen) % 83;
+        const int act = d(generator) % 83;
         if (act >= 0 && act < 10) {
-            if (log) { uxs::println("insert one"); }
+            op_tag = "emplace";
 
-            size_t n = d(gen) % (l.size() + 1);
-            int val = d(gen) % 100;
-            auto l_res = l.emplace(std::next(l.begin(), n), val);
-            auto ref_res = l_ref.emplace(std::next(l_ref.begin(), n), val);
+            const std::size_t n = d(generator) % (l.size() + 1);
+            const int val = d(generator) % 100;
+            const auto l_res = l.emplace(std::next(l.begin(), n), val);
+            const auto ref_res = l_ref.emplace(std::next(l_ref.begin(), n), val);
             VERIFY(std::distance(l.begin(), l_res) == std::distance(l_ref.begin(), ref_res));
         } else if (act >= 10 && act < 20) {
-            if (log) { uxs::println("insert"); }
+            op_tag = "insert range";
 
-            size_t n = d(gen) % (l.size() + 1);
-            size_t count = 1 + d(gen) % 5;
+            const std::size_t n = d(generator) % (l.size() + 1);
+            const std::size_t count = 1 + d(generator) % 5;
 
-            T val[10];
-            for (size_t i = 0; i < count; ++i) { val[i] = T(d(gen) % 100); }
+            value_type val[10];
+            for (std::size_t i = 0; i < count; ++i) { val[i] = value_type(d(generator) % 100); }
 
-            auto l_res = l.insert(std::next(l.begin(), n), val, val + count);
-            auto ref_res = l_ref.insert(std::next(l_ref.begin(), n), val, val + count);
+            const auto l_res = l.insert(std::next(l.begin(), n), val, val + count);
+            const auto ref_res = l_ref.insert(std::next(l_ref.begin(), n), val, val + count);
             VERIFY(std::distance(l.begin(), l_res) == std::distance(l_ref.begin(), ref_res));
         } else if (act >= 20 && act < 30) {
             if (!l.empty()) {
-                if (log) { uxs::println("erase one"); }
+                op_tag = "erase";
 
-                size_t n = d(gen) % l.size();
-                auto l_res = l.erase(std::next(l.begin(), n));
-                auto ref_res = l_ref.erase(std::next(l_ref.begin(), n));
+                const std::size_t n = d(generator) % l.size();
+                const auto l_res = l.erase(std::next(l.begin(), n));
+                const auto ref_res = l_ref.erase(std::next(l_ref.begin(), n));
                 VERIFY(std::distance(l.begin(), l_res) == std::distance(l_ref.begin(), ref_res));
             }
         } else if (act >= 30 && act < 40) {
             if (!l.empty()) {
-                if (log) { uxs::println("erase"); }
+                op_tag = "erase range";
 
-                size_t n = d(gen) % (1 + l.size());
-                size_t count = d(gen) % (1 + l.size() - n);
-                auto l_res = l.erase(std::next(l.begin(), n), std::next(l.begin(), n + count));
-                auto ref_res = l_ref.erase(std::next(l_ref.begin(), n), std::next(l_ref.begin(), n + count));
+                const std::size_t n = d(generator) % (1 + l.size());
+                const std::size_t count = d(generator) % (1 + l.size() - n);
+                const auto l_res = l.erase(std::next(l.begin(), n), std::next(l.begin(), n + count));
+                const auto ref_res = l_ref.erase(std::next(l_ref.begin(), n), std::next(l_ref.begin(), n + count));
                 VERIFY(std::distance(l.begin(), l_res) == std::distance(l_ref.begin(), ref_res));
             }
         } else if (act >= 40 && act < 50) {
-            if (log) { uxs::println("emplace back"); }
+            op_tag = "emplace back";
 
-            int val = d(gen) % 100;
+            const int val = d(generator) % 100;
             l.emplace_back(val);
             l_ref.emplace_back(val);
         } else if (act >= 50 && act < 60) {
             if (!l.empty()) {
-                if (log) { uxs::println("pop back"); }
+                op_tag = "pop back";
 
                 l.pop_back();
                 l_ref.pop_back();
             }
         } else if (act >= 60 && act < 70) {
-            if (log) { uxs::println("emplace front"); }
+            op_tag = "emplace front";
 
-            int val = d(gen) % 100;
+            const int val = d(generator) % 100;
             l.emplace_front(val);
             l_ref.emplace_front(val);
         } else if (act >= 70 && act < 80) {
             if (!l.empty()) {
-                if (log) { uxs::println("pop front"); }
+                op_tag = "pop front";
 
                 l.pop_front();
                 l_ref.pop_front();
             }
         } else if (act == 80) {
-            if (log) { uxs::println("clear"); }
+            op_tag = "clear";
 
             l.clear();
             l_ref.clear();
         } else if (act == 81) {
-            size_t sz = d(gen) % 100;
+            const std::size_t sz = d(generator) % 100;
 
-            if (log) {
-                if (l.size() < sz) {
-                    uxs::println("resize default grow");
-                } else {
-                    uxs::println("resize default trim");
-                }
-            }
+            op_tag = l.size() < sz ? "resize grow default" : "resize trim default";
 
             l.resize(sz);
             l_ref.resize(sz);
         } else if (act == 82) {
-            size_t sz = d(gen) % 100;
+            const std::size_t sz = d(generator) % 100;
 
-            if (log) {
-                if (l.size() < sz) {
-                    uxs::println("resize grow");
-                } else {
-                    uxs::println("resize trim");
-                }
-            }
+            op_tag = l.size() < sz ? "resize grow" : "resize trim";
 
-            int val = d(gen) % 100;
+            const int val = d(generator) % 100;
             l.resize(sz, val);
             l_ref.resize(sz, val);
         }
 
-        CHECK(l, l_ref.size(), l_ref.begin());
+        CHECK_WITH_TAG(op_tag, l, l_ref);
         if (!l.empty()) { VERIFY((l.front() == l_ref.front()) && (l.back() == l_ref.back())); }
     }
 }
 
-void list_sort_test(int iter_count) {
-    test_allocator<void> al;
-    uxs::list<T, test_allocator<T>> l{al};
+using uxs_testsuite::TestType;
 
-    std::default_random_engine gen;
+template<typename Ty>
+using GlobalPool = uxs::global_pool_allocator<Ty>;
+
+ADD_TEST_CASE_2("1-bruteforce <legacy>", "list") { list_test<uxs::list<TestType, GlobalPool<TestType>>>(BRUTEFORCE_N); }
+
+ADD_TEST_CASE_2("1-bruteforce <legacy>", "list") {
+    const std::uint64_t iter_count = BRUTEFORCE_N / 100000;
+    uxs_testsuite::TestAllocator<void> al;
+    uxs::list<TestType, uxs_testsuite::TestAllocator<TestType>> l{al};
+
+    auto& generator = uxs_testsuite::TestSystem::instance().get_random_generator();
     std::uniform_int_distribution<int> d(0, std::numeric_limits<int>::max());
 
-    for (int iter = 0, perc0 = -1; iter < iter_count; ++iter) {
-        int perc = (1000 * static_cast<int64_t>(iter)) / iter_count;
-        if (perc > perc0) {
-            uxs::print("{:3}.{}%\b\b\b\b\b\b", perc / 10, perc % 10).flush();
-            perc0 = perc;
-        }
+    int progress = -1;
+    for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
+        uxs_testsuite::print_progress(iter, iter_count, progress);
 
         l.clear();
-        for (size_t i = 0; i < 100000; ++i) { l.emplace_back(d(gen) % 100000); }
+        for (int i = 0; i < 100000; ++i) { l.emplace_back(d(generator) % 100000); }
 
         l.sort();
 
-        size_t i = 1;
+        int i = 1;
         for (auto it = std::next(l.begin()); it != l.end(); ++it, ++i) { VERIFY(!(*it < *std::prev(it))); }
         VERIFY(i == 100000);
     }
 }
-
-#if defined(NDEBUG)
-const bool is_debug = false;
-#else   // defined(NDEBUG)
-const bool is_debug = true;
-#endif  // defined(NDEBUG)
-
-ADD_TEST_CASE("1-bruteforce <legacy>", "list", ([]() {
-                  list_test<uxs::list<T, uxs::global_pool_allocator<T>>>(is_debug ? 5000000 : 500000000);
-                  return 0;
-              }));
-
-ADD_TEST_CASE("1-bruteforce <legacy>", "list", []() {
-    list_sort_test(is_debug ? 50 : 5000);
-    return 0;
-});
 
 }  // namespace

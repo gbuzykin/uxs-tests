@@ -1,150 +1,152 @@
-#include "uxs_testsuite/dynarray_tests.h"
+#include "uxs_tests/dynarray_tests.h"
+
+#include <initializer_list>
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_empty_to_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(al);
         v.assign(0, 10);
         CHECK_EMPTY(v);
         VERIFY(v.capacity() == 0);
-        VERIFY(T::instance_count == 0);
+        VERIFY(Ty::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_not_empty_to_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {10, 10, 10, 10, 10};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
+        std::initializer_list<int> tst = {10, 10, 10, 10, 10};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(al);
         v.assign(5, 10);
-        CHECK(v, 5, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 5);
-        VERIFY(T::not_empty_count == 5);
+        VERIFY(Ty::instance_count == 5);
+        VERIFY(Ty::not_empty_count == 5);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_more_no_realloc() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {20, 20, 20, 20, 20, 20, 20};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, 10, al);
+        std::initializer_list<int> tst = {20, 20, 20, 20, 20, 20, 20};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(5, 10, al);
         v.reserve(10);
         al.reset_alloc_detected();
         v.assign(7, 20);
-        CHECK(v, 7, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 7);
-        VERIFY(T::not_empty_count == 7);
+        VERIFY(Ty::instance_count == 7);
+        VERIFY(Ty::not_empty_count == 7);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
 template<typename Ty>
 int test_value_more_needs_realloc() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {20, 20, 20, 20, 20, 20, 20};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, 10, al);
+        std::initializer_list<int> tst = {20, 20, 20, 20, 20, 20, 20};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(5, 10, al);
         al.reset_alloc_detected();
         v.assign(7, 20);
-        CHECK(v, 7, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 7);
-        VERIFY(T::not_empty_count == 7);
+        VERIFY(Ty::instance_count == 7);
+        VERIFY(Ty::not_empty_count == 7);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_less() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {20, 20, 20, 20, 20};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(7, 10, al);
+        std::initializer_list<int> tst = {20, 20, 20, 20, 20};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(7, 10, al);
         v.assign(5, 20);
-        CHECK(v, 5, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 5);
-        VERIFY(T::not_empty_count == 5);
+        VERIFY(Ty::instance_count == 5);
+        VERIFY(Ty::not_empty_count == 5);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_same_amount() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {20, 20, 20, 20, 20};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, 10, al);
+        std::initializer_list<int> tst = {20, 20, 20, 20, 20};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(5, 10, al);
         v.assign(5, 20);
-        CHECK(v, 5, tst);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
-        VERIFY(T::instance_count == 5);
-        VERIFY(T::not_empty_count == 5);
+        VERIFY(Ty::instance_count == 5);
+        VERIFY(Ty::not_empty_count == 5);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_value_empty_to_not_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, 10, al);
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(5, 10, al);
         v.assign(0, 20);
         CHECK_EMPTY(v);
-        VERIFY(T::instance_count == 0);
-        VERIFY(T::not_empty_count == 0);
+        VERIFY(Ty::instance_count == 0);
+        VERIFY(Ty::not_empty_count == 0);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }
 
-int test_value_more_needs_realloc_nothrow_move() { return test_value_more_needs_realloc<T>(); }
-int test_value_more_needs_realloc_throwing_move() { return test_value_more_needs_realloc<T_ThrowingMove>(); }
+int test_value_more_needs_realloc_nothrow_move() { return test_value_more_needs_realloc<TestType>(); }
+int test_value_more_needs_realloc_throwing_move() { return test_value_more_needs_realloc<TestThrowingMoveType>(); }
 
 }  // namespace
 

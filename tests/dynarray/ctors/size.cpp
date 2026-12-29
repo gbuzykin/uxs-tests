@@ -1,43 +1,45 @@
-#include "uxs_testsuite/dynarray_tests.h"
+#include "uxs_tests/dynarray_tests.h"
+
+#include <initializer_list>
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_size_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(0, al);
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(0, al);
         CHECK_EMPTY(v);
         VERIFY(v.capacity() == 0);
         VERIFY(v.get_allocator() == al);
-        VERIFY(T::instance_count == 0);
+        VERIFY(Ty::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_detected() == 0);
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_size_not_empty() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        int tst[] = {0, 0, 0, 0, 0};
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(5, al);
-        CHECK(v, 5, tst);
+        std::initializer_list<int> tst = {0, 0, 0, 0, 0};
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(5, al);
+        CHECK(v, tst);
         VERIFY(v.capacity() >= v.size());
         VERIFY(v.get_allocator() == al);
-        VERIFY(T::instance_count == 5);
-        VERIFY(T::not_empty_count == 0);
+        VERIFY(Ty::instance_count == 5);
+        VERIFY(Ty::not_empty_count == 0);
         VERIFY(al.get_alloc_detected() == v.capacity());
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_count() == 0);
     return 0;
 }

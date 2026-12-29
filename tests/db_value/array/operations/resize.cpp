@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -33,12 +33,12 @@ int test_resize_not_empty_to_empty() {
     {
         uxs::db::value v;
         v.resize(5);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         uxs::db::value v(uxs::db::array_tag);
         v.resize(5);
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }
@@ -51,7 +51,7 @@ int test_resize_more_no_realloc() {
     auto r = v.as_array();
     v.resize(7);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -62,7 +62,7 @@ int test_resize_more_needs_realloc() {
     auto r = v.as_array();
     v.resize(12);
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -73,7 +73,7 @@ int test_resize_less() {
     auto r = v.as_array();
     v.resize(5);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -83,7 +83,7 @@ int test_resize_same_amount() {
     auto r = v.as_array();
     v.resize(5);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     return 0;
 }
 

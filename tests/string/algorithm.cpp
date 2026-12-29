@@ -1,129 +1,126 @@
 #include "uxs_testsuite/suite.h"
+#include "uxs_testsuite/util/functional.h"
 
 #include <uxs/regex.h>
 #include <uxs/string_alg.h>
 #include <uxs/string_utf.h>
 #include <uxs/string_util.h>
-#include <uxs/string_view.h>
 
 #include <initializer_list>
 #include <regex>
+#include <stdexcept>
 #include <vector>
-
-using namespace uxs_testsuite;
 
 template<typename CharT>
 struct my_char_traits : std::char_traits<CharT> {};
 
-static_assert(uxs::is_string_like<const char*>::value, "");
-static_assert(uxs::is_string_like<char*>::value, "");
-static_assert(uxs::is_string_like<char[]>::value, "");
-static_assert(uxs::is_string_like<std::string_view>::value, "");
-static_assert(uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>>::value, "");
-static_assert(uxs::is_string_like<std::string>::value, "");
-static_assert(uxs::is_string_like<std::basic_string<char, my_char_traits<char>>>::value, "");
-static_assert(!uxs::is_string_like<const int*>::value, "");
-static_assert(!uxs::is_string_like<int>::value, "");
-static_assert(uxs::is_string_like<std::string_view, char>::value, "");
-static_assert(uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>, char>::value, "");
-static_assert(uxs::is_normal_string_like<std::string_view>::value, "");
-static_assert(uxs::is_normal_string_like<std::string_view, char>::value, "");
-static_assert(!uxs::is_normal_string_like<std::basic_string_view<char, my_char_traits<char>>>::value, "");
-static_assert(!uxs::is_string_like<std::string_view, wchar_t>::value, "");
-static_assert(!uxs::is_normal_string_like<std::string_view, wchar_t>::value, "");
-static_assert(!uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>, wchar_t>::value, "");
-static_assert(!uxs::is_normal_string_like<std::basic_string_view<char, my_char_traits<char>>, wchar_t>::value, "");
+STATIC_VERIFY(uxs::is_string_like<const char*>::value);
+STATIC_VERIFY(uxs::is_string_like<char*>::value);
+STATIC_VERIFY(uxs::is_string_like<char[]>::value);
+STATIC_VERIFY(uxs::is_string_like<std::string_view>::value);
+STATIC_VERIFY(uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>>::value);
+STATIC_VERIFY(uxs::is_string_like<std::string>::value);
+STATIC_VERIFY(uxs::is_string_like<std::basic_string<char, my_char_traits<char>>>::value);
+STATIC_VERIFY(!uxs::is_string_like<const int*>::value);
+STATIC_VERIFY(!uxs::is_string_like<int>::value);
+STATIC_VERIFY(uxs::is_string_like<std::string_view, char>::value);
+STATIC_VERIFY(uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>, char>::value);
+STATIC_VERIFY(uxs::is_normal_string_like<std::string_view>::value);
+STATIC_VERIFY(uxs::is_normal_string_like<std::string_view, char>::value);
+STATIC_VERIFY(!uxs::is_normal_string_like<std::basic_string_view<char, my_char_traits<char>>>::value);
+STATIC_VERIFY(!uxs::is_string_like<std::string_view, wchar_t>::value);
+STATIC_VERIFY(!uxs::is_normal_string_like<std::string_view, wchar_t>::value);
+STATIC_VERIFY(!uxs::is_string_like<std::basic_string_view<char, my_char_traits<char>>, wchar_t>::value);
+STATIC_VERIFY(!uxs::is_normal_string_like<std::basic_string_view<char, my_char_traits<char>>, wchar_t>::value);
 
 #if __cplusplus >= 201402L
-static_assert(uxs::is_string_like_v<std::string>, "");
-static_assert(uxs::is_string_like_v<std::string_view>, "");
-static_assert(uxs::is_string_like_v<const char*>, "");
-static_assert(uxs::is_string_like_v<char[]>, "");
-static_assert(uxs::is_string_like_v<char[5]>, "");
-static_assert(!uxs::is_string_like_v<int>, "");
+STATIC_VERIFY(uxs::is_string_like_v<std::string>);
+STATIC_VERIFY(uxs::is_string_like_v<std::string_view>);
+STATIC_VERIFY(uxs::is_string_like_v<const char*>);
+STATIC_VERIFY(uxs::is_string_like_v<char[]>);
+STATIC_VERIFY(uxs::is_string_like_v<char[5]>);
+STATIC_VERIFY(!uxs::is_string_like_v<int>);
 #endif
 
 #if __cplusplus >= 202002L && defined(__cpp_concepts)
-static_assert(uxs::string_like<std::string>);
-static_assert(uxs::string_like<std::string_view>);
-static_assert(uxs::string_like<const char*>);
-static_assert(uxs::string_like<char[]>);
-static_assert(uxs::string_like<char[5]>);
-static_assert(!uxs::string_like<int>);
+STATIC_VERIFY(uxs::string_like<std::string>);
+STATIC_VERIFY(uxs::string_like<std::string_view>);
+STATIC_VERIFY(uxs::string_like<const char*>);
+STATIC_VERIFY(uxs::string_like<char[]>);
+STATIC_VERIFY(uxs::string_like<char[5]>);
+STATIC_VERIFY(!uxs::string_like<int>);
 #endif
 
-static_assert(is_defined<uxs::string_char_traits<const char*>>::value, "");
-static_assert(is_defined<uxs::string_char_traits<char[]>>::value, "");
-static_assert(is_defined<uxs::string_char_traits<std::string_view>>::value, "");
-static_assert(!is_defined<uxs::string_char_traits<const int*>>::value, "");
-static_assert(!is_defined<uxs::string_char_traits<int>>::value, "");
+STATIC_VERIFY(est::is_defined<uxs::string_char_traits<const char*>>::value);
+STATIC_VERIFY(est::is_defined<uxs::string_char_traits<char[]>>::value);
+STATIC_VERIFY(est::is_defined<uxs::string_char_traits<std::string_view>>::value);
+STATIC_VERIFY(!est::is_defined<uxs::string_char_traits<const int*>>::value);
+STATIC_VERIFY(!est::is_defined<uxs::string_char_traits<int>>::value);
 
-static_assert(std::is_same<typename uxs::string_char_traits_t<std::string>::char_type, char>::value, "");
-static_assert(std::is_same<typename uxs::string_char_traits_t<std::string_view>::char_type, char>::value, "");
-static_assert(std::is_same<typename uxs::string_char_traits_t<const char*>::char_type, char>::value, "");
-static_assert(std::is_same<typename uxs::string_char_traits_t<char[]>::char_type, char>::value, "");
-static_assert(!std::is_same<typename uxs::string_char_traits_t<std::string>::char_type, int>::value, "");
+STATIC_VERIFY(std::is_same<typename uxs::string_char_traits_t<std::string>::char_type, char>::value);
+STATIC_VERIFY(std::is_same<typename uxs::string_char_traits_t<std::string_view>::char_type, char>::value);
+STATIC_VERIFY(std::is_same<typename uxs::string_char_traits_t<const char*>::char_type, char>::value);
+STATIC_VERIFY(std::is_same<typename uxs::string_char_traits_t<char[]>::char_type, char>::value);
+STATIC_VERIFY(!std::is_same<typename uxs::string_char_traits_t<std::string>::char_type, int>::value);
 
-static_assert(std::is_same<uxs::string_char_traits_t<const char*>, std::char_traits<char>>::value, "");
-static_assert(std::is_same<uxs::string_char_traits_t<char*>, std::char_traits<char>>::value, "");
-static_assert(std::is_same<uxs::string_char_traits_t<char[]>, std::char_traits<char>>::value, "");
-static_assert(std::is_same<uxs::string_char_traits_t<std::string_view>, std::char_traits<char>>::value, "");
-static_assert(!std::is_same<uxs::string_char_traits_t<std::basic_string_view<char, my_char_traits<char>>>,
-                            std::char_traits<char>>::value,
-              "");
-static_assert(!std::is_same<uxs::string_char_traits_t<std::basic_string<char, my_char_traits<char>>>,
-                            std::char_traits<char>>::value,
-              "");
-static_assert(std::is_same<uxs::string_char_traits_t<std::basic_string_view<char, my_char_traits<char>>>,
-                           my_char_traits<char>>::value,
-              "");
-static_assert(
-    std::is_same<uxs::string_char_traits_t<std::basic_string<char, my_char_traits<char>>>, my_char_traits<char>>::value,
-    "");
+STATIC_VERIFY(std::is_same<uxs::string_char_traits_t<const char*>, std::char_traits<char>>::value);
+STATIC_VERIFY(std::is_same<uxs::string_char_traits_t<char*>, std::char_traits<char>>::value);
+STATIC_VERIFY(std::is_same<uxs::string_char_traits_t<char[]>, std::char_traits<char>>::value);
+STATIC_VERIFY(std::is_same<uxs::string_char_traits_t<std::string_view>, std::char_traits<char>>::value);
+STATIC_VERIFY(!std::is_same<uxs::string_char_traits_t<std::basic_string_view<char, my_char_traits<char>>>,
+                            std::char_traits<char>>::value);
+STATIC_VERIFY(!std::is_same<uxs::string_char_traits_t<std::basic_string<char, my_char_traits<char>>>,
+                            std::char_traits<char>>::value);
+STATIC_VERIFY(std::is_same<uxs::string_char_traits_t<std::basic_string_view<char, my_char_traits<char>>>,
+                           my_char_traits<char>>::value);
+STATIC_VERIFY(
+    std::is_same<uxs::string_char_traits_t<std::basic_string<char, my_char_traits<char>>>, my_char_traits<char>>::value);
 
-static_assert(uxs::detail::is_contiguous_string_iterator<const char*>::value, "");
-static_assert(uxs::detail::is_contiguous_string_iterator<char*>::value, "");
-static_assert(uxs::detail::is_contiguous_string_iterator<std::string_view::iterator>::value, "");
-static_assert(uxs::detail::is_contiguous_string_iterator<std::string::iterator>::value, "");
-static_assert(uxs::detail::is_contiguous_string_iterator<std::string::const_iterator>::value, "");
-static_assert(!uxs::detail::is_contiguous_string_iterator<int>::value, "");
+STATIC_VERIFY(uxs::detail::is_contiguous_string_iterator<const char*>::value);
+STATIC_VERIFY(uxs::detail::is_contiguous_string_iterator<char*>::value);
+STATIC_VERIFY(uxs::detail::is_contiguous_string_iterator<std::string_view::iterator>::value);
+STATIC_VERIFY(uxs::detail::is_contiguous_string_iterator<std::string::iterator>::value);
+STATIC_VERIFY(uxs::detail::is_contiguous_string_iterator<std::string::const_iterator>::value);
+STATIC_VERIFY(!uxs::detail::is_contiguous_string_iterator<int>::value);
+
+#define CHECK(...) \
+    do { \
+        if (!check_string_list(__VA_ARGS__)) { \
+            throw std::runtime_error(uxs_testsuite::report_error(__FILE__, __LINE__, "string list mismatched")); \
+        } \
+    } while (false)
+
+namespace {
 
 template<typename Ty>
 bool check_string_list(const Ty& v, std::initializer_list<std::string_view> tst) {
     if (v.size() != tst.size()) { return false; }
-    auto it = tst.begin();
+    const auto* it = tst.begin();
     for (const auto& el : v) {
-        if (!(el == *it++)) { return false; }
+        if (!(el == *it)) { return false; }
+        ++it;
     }
     return true;
 }
 
-#define CHECK(...) \
-    if (!check_string_list(__VA_ARGS__)) { \
-        throw std::runtime_error(uxs_testsuite::report_error(__FILE__, __LINE__, "string list mismatched")); \
-    }
-
-namespace {
-
-int test_string_view_0() {
+ADD_TEST_CASE_2("", "string algorithm") {
     const char* s = "";
     const wchar_t* ws = L"";
     auto v1 = uxs::to_string_view("");
-    static_assert(std::is_same<decltype(v1), std::string_view>::value, "");
+    STATIC_VERIFY(std::is_same<decltype(v1), std::string_view>::value);
     auto v2 = uxs::to_string_view(s);
-    static_assert(std::is_same<decltype(v2), std::string_view>::value, "");
+    STATIC_VERIFY(std::is_same<decltype(v2), std::string_view>::value);
     auto v3 = uxs::to_string_view(std::basic_string_view<char, my_char_traits<char>>());
-    static_assert(std::is_same<decltype(v3), std::basic_string_view<char, my_char_traits<char>>>::value, "");
+    STATIC_VERIFY(std::is_same<decltype(v3), std::basic_string_view<char, my_char_traits<char>>>::value);
     auto wv1 = uxs::to_string_view(L"");
-    static_assert(std::is_same<decltype(wv1), std::wstring_view>::value, "");
+    STATIC_VERIFY(std::is_same<decltype(wv1), std::wstring_view>::value);
     auto wv2 = uxs::to_string_view(ws);
-    static_assert(std::is_same<decltype(wv2), std::wstring_view>::value, "");
+    STATIC_VERIFY(std::is_same<decltype(wv2), std::wstring_view>::value);
     auto wv3 = uxs::to_string_view(std::basic_string_view<wchar_t, my_char_traits<wchar_t>>());
-    static_assert(std::is_same<decltype(wv3), std::basic_string_view<wchar_t, my_char_traits<wchar_t>>>::value, "");
-    return 0;
+    STATIC_VERIFY(std::is_same<decltype(wv3), std::basic_string_view<wchar_t, my_char_traits<wchar_t>>>::value);
 }
 
-int test_string_view() {
+ADD_TEST_CASE_2("", "string algorithm") {
     VERIFY(std::string_view{"hello*********"}.find('h') == 0);
     VERIFY(std::string_view{"hello*********"}.find('h', 0) == 0);
     VERIFY(std::string_view{"hello*********"}.find('h', 1) == std::string::npos);
@@ -181,11 +178,9 @@ int test_string_view() {
     VERIFY(std::string_view{""}.rfind("", 0) == 0);
     VERIFY(std::string_view{""}.rfind("hello") == std::string::npos);
     VERIFY(std::string_view{"hell"}.rfind("hello") == std::string::npos);
-
-    return 0;
 }
 
-int test_sfinder() {
+ADD_TEST_CASE_2("", "string algorithm") {
     std::string_view s1{"12\\34\\56"};
     VERIFY(uxs::sfinder('1')(s1.begin(), s1.end()) == std::make_pair(s1.begin(), s1.begin() + 1));
     VERIFY(uxs::sfinder('2')(s1.begin(), s1.end()) == std::make_pair(s1.begin() + 1, s1.begin() + 2));
@@ -221,11 +216,9 @@ int test_sfinder() {
     VERIFY(uxs::rsfinder("###")(s2.begin(), s2.end()) == std::make_pair(s2.begin(), s2.begin()));
     VERIFY(uxs::rsfinder("")(s2.begin(), s2.begin()) == std::make_pair(s2.begin(), s2.begin()));
     VERIFY(uxs::rsfinder("###")(s2.begin(), s2.begin()) == std::make_pair(s2.begin(), s2.begin()));
-
-    return 0;
 }
 
-int test_string_alg_0() {
+ADD_TEST_CASE_2("", "string algorithm") {
     CHECK(uxs::split_string("", uxs::sfinder(',')), {""});
     CHECK(uxs::split_string(",", uxs::sfinder(',')), {"", ""});
     CHECK(uxs::split_string("1234,", uxs::sfinder(',')), {"1234", ""});
@@ -289,17 +282,14 @@ int test_string_alg_0() {
     const auto f3 = uxs::sfinder(sep);
     const auto f3_copy(f3);
     (void)f3_copy;
-
-    return 0;
 }
 
-int test_string_alg_1() {
+ADD_TEST_CASE_2("", "string algorithm") {
     std::vector<std::string_view> v = {"111", "222", "333"};
     VERIFY(uxs::join_strings(v, '-', "abcd") == "abcd111-222-333");
-    return 0;
 }
 
-int test_string_alg_2() {
+ADD_TEST_CASE_2("", "string algorithm") {
     CHECK(uxs::string_to_words("", ','), {});
     CHECK(uxs::string_to_words("   ", ','), {});
 
@@ -358,36 +348,33 @@ int test_string_alg_2() {
     CHECK(uxs::string_to_words("  ,   234 ,  644,,   ,,6778  ,   ", ','), {"", "234", "644", "", "", "", "6778", ""});
     CHECK(uxs::string_to_words("  ,   234\\ ,  644\\,\\,   ,,6778  ,   ", ','),
           {"", "234\\ ", "644\\,\\,", "", "6778", ""});
-    return 0;
 }
 
-int test_string_alg_4() {
+ADD_TEST_CASE_2("", "string algorithm") {
     VERIFY(uxs::trim_string("asdf") == "asdf");
     VERIFY(uxs::trim_string("   asdf") == "asdf");
     VERIFY(uxs::trim_string("   asdf  ") == "asdf");
 
 #if __cplusplus >= 201703L
-    static_assert(uxs::trim_string("   asdf  ") == "asdf");
-    static_assert(uxs::string_section("1|2|3|4", uxs::sfinder('|'), 1, 1) == "2");
-    static_assert(uxs::string_section("1|2|3|4", uxs::rsfinder('|'), 1, 1) == "3");
+    STATIC_VERIFY(uxs::trim_string("   asdf  ") == "asdf");
+    STATIC_VERIFY(uxs::string_section("1|2|3|4", uxs::sfinder('|'), 1, 1) == "2");
+    STATIC_VERIFY(uxs::string_section("1|2|3|4", uxs::rsfinder('|'), 1, 1) == "3");
 #endif
 #if __cplusplus >= 202002L
-    static_assert(uxs::string_section("1|2|3|4", uxs::sfinder("|"), 1, 1) == "2");
-    static_assert(uxs::string_section("1|2|3|4", uxs::rsfinder("|"), 1, 1) == "3");
+    STATIC_VERIFY(uxs::string_section("1|2|3|4", uxs::sfinder("|"), 1, 1) == "2");
+    STATIC_VERIFY(uxs::string_section("1|2|3|4", uxs::rsfinder("|"), 1, 1) == "3");
 #endif
-    return 0;
 }
 
-int test_string_alg_6() {
+ADD_TEST_CASE_2("", "string algorithm") {
     VERIFY(uxs::replace_strings("1234***2345***678", uxs::sfinder("***"), "abcdef") == "1234abcdef2345abcdef678");
     VERIFY(uxs::replace_strings("1234***2345***678***", uxs::sfinder("***"), "abcdef") ==
            "1234abcdef2345abcdef678abcdef");
     VERIFY(uxs::replace_strings("***1234***2345***678***", uxs::sfinder("***"), "abcdef") ==
            "abcdef1234abcdef2345abcdef678abcdef");
-    return 0;
 }
 
-int test_string_alg_7() {
+ADD_TEST_CASE_2("", "string algorithm") {
     VERIFY(uxs::utf_string_adapter<wchar_t>{}(
                "\xD0\x94\xD0\xBE\xD0\xB1\xD1\x80\xD1\x8B\xD0\xB9\x20\xD0\xB4\xD0\xB5\xD0\xBD\xD1\x8C\x21") ==
            L"\x0414\x043e\x0431\x0440\x044b\x0439\x0020\x0434\x0435\x043d\x044c\x0021");
@@ -398,18 +385,16 @@ int test_string_alg_7() {
     VERIFY(uxs::utf_string_adapter<char>{}(L"\x4e0b\x5348\x597d") == "\xE4\xB8\x8B\xE5\x8D\x88\xE5\xA5\xBD");
     VERIFY(uxs::utf_string_adapter<wchar_t>{}("hello, world") == L"hello, world");
     VERIFY(uxs::utf_string_adapter<char>{}(L"hello, world") == "hello, world");
-    return 0;
 }
 
-int test_string_alg_8() {
+ADD_TEST_CASE_2("", "string algorithm") {
     std::string s1;
     std::string_view s2;
     bool r = s1 == s1 || s2 == s2 || s1 == s2 || s2 == s1;
     (void)r;
-    return 0;
 }
 
-int test_string_alg_9() {
+ADD_TEST_CASE_2("", "string algorithm") {
     const char* zs = "\xD0\x94\xD0\xBE\xD0\xB1\xD1\x80\xD1\x8B\xD0\xB9\x20\xD0\xB4\xD0\xB5\xD0\xBD\xD1\x8C\x21";
     const wchar_t* wzs = L"\x0414\x043e\x0431\x0440\x044b\x0439\x0020\x0434\x0435\x043d\x044c\x0021";
 
@@ -426,19 +411,6 @@ int test_string_alg_9() {
     VERIFY(uxs::utf_string_adapter<wchar_t>{}(std::string{zs}) == wzs);
     VERIFY(uxs::utf_string_adapter<wchar_t>{}(std::string_view{zs}) == wzs);
     VERIFY(uxs::utf_string_adapter<wchar_t>{}(zs) == wzs);
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "string algorithm", test_string_view_0);
-ADD_TEST_CASE("", "string algorithm", test_string_view);
-ADD_TEST_CASE("", "string algorithm", test_sfinder);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_0);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_1);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_2);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_4);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_6);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_7);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_8);
-ADD_TEST_CASE("", "string algorithm", test_string_alg_9);

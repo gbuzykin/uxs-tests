@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -17,12 +17,12 @@ int test_append_to_empty() {
     {
         uxs::db::value v;
         v.append(uxs::db::array_tag, ins);
-        CHECK_ARRAY(v, ins.size(), ins.begin());
+        CHECK_ARRAY(v, ins);
     }
     {
         uxs::db::value v(uxs::db::array_tag);
         v.append(uxs::db::array_tag, ins);
-        CHECK_ARRAY(v, ins.size(), ins.begin());
+        CHECK_ARRAY(v, ins);
     }
     return 0;
 }
@@ -36,7 +36,7 @@ int test_append_no_realloc() {
     auto r = v.as_array();
     v.append(uxs::db::array_tag, ins);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -48,7 +48,7 @@ int test_append_needs_realloc() {
     auto r = v.as_array();
     v.append(uxs::db::array_tag, ins);
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 

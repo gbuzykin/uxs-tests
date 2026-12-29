@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 #include <list>
@@ -23,7 +23,7 @@ int test_range_not_empty_to_empty() {
     Src src = {"1", "2", "3", "4", "5"};
     uxs::db::value v(uxs::db::array_tag);
     v.assign(src.begin(), src.end());
-    CHECK_ARRAY(v, src.size(), src.begin());
+    CHECK_ARRAY(v, src);
     return 0;
 }
 
@@ -36,7 +36,7 @@ int test_range_more_no_realloc() {
     auto r = v.as_array();
     v.assign(src.begin(), src.end());
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, src.size(), src.begin());
+    CHECK_ARRAY(v, src);
     return 0;
 }
 
@@ -48,7 +48,7 @@ int test_range_more_needs_realloc() {
     auto r = v.as_array();
     v.assign(src.begin(), src.end());
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, src.size(), src.begin());
+    CHECK_ARRAY(v, src);
     return 0;
 }
 
@@ -60,7 +60,7 @@ int test_range_less() {
     auto r = v.as_array();
     v.assign(src.begin(), src.end());
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, src.size(), src.begin());
+    CHECK_ARRAY(v, src);
     return 0;
 }
 
@@ -72,7 +72,7 @@ int test_range_same_amount() {
     auto r = v.as_array();
     v.assign(src.begin(), src.end());
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, src.size(), src.begin());
+    CHECK_ARRAY(v, src);
     return 0;
 }
 

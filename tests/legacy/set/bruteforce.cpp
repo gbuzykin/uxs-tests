@@ -1,20 +1,20 @@
-#include "uxs_testsuite/legacy/rbtree_bruteforce.h"
+#include "uxs_tests/legacy/rbtree_bruteforce.h"
 
 #include <uxs-legacy/pool_allocator.h>
 
-using namespace uxs_testsuite;
+#include <functional>
 
 namespace {
 
-#if defined(NDEBUG)
-static const int brute_N = 50000;
-#else   // defined(NDEBUG)
-static const int brute_N = 500;
-#endif  // defined(NDEBUG)
+constexpr std::uint64_t BRUTEFORCE_N = !DEBUG_MODE ? 50000 : 500;
 
-ADD_TEST_CASE("1-bruteforce <legacy>", "set", ([]() {
-                  rbtree_bruteforce_test<uxs::set<T, std::less<T>, uxs::global_pool_allocator<T>>>(brute_N);
-                  return 0;
-              }));
+using uxs_testsuite::TestType;
+
+template<typename Ty>
+using GlobalPool = uxs::global_pool_allocator<Ty>;
+
+ADD_TEST_CASE_2("1-bruteforce <legacy>", "set") {
+    uxs_testsuite::rbtree_bruteforce_test<uxs::set<TestType, std::less<TestType>, GlobalPool<TestType>>>(BRUTEFORCE_N);
+}
 
 }  // namespace

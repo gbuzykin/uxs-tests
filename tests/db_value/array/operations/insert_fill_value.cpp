@@ -1,8 +1,6 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
-#include <list>
-#include <vector>
 
 using namespace uxs_testsuite;
 
@@ -23,16 +21,16 @@ int test_insert_empty() {
         CHECK_ARRAY_EMPTY(v);
         // insert empty to not empty :
         v.insert(v.size(), 3, "10");  // prepare not empty
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // back
         v.insert(v.size(), 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // mid
         v.insert(1, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // front
         v.insert(0, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         uxs::db::value v(uxs::db::array_tag);
@@ -41,16 +39,16 @@ int test_insert_empty() {
         CHECK_ARRAY_EMPTY(v);
         // insert empty to not empty :
         v.insert(v.size(), 3, "10");  // prepare not empty
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // back
         v.insert(v.size(), 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // mid
         v.insert(1, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         // front
         v.insert(0, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }
@@ -64,7 +62,7 @@ int test_insert_no_realloc() {
         auto r = v.as_array();
         v.insert(v.size(), 3, "10");
         VERIFY(r.data() == v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // mid1
         uxs::db::value v(init);
@@ -73,7 +71,7 @@ int test_insert_no_realloc() {
         auto r = v.as_array();
         v.insert(3, 3, "10");
         VERIFY(r.data() == v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // mid2
         uxs::db::value v(init);
@@ -82,7 +80,7 @@ int test_insert_no_realloc() {
         auto r = v.as_array();
         v.insert(1, 3, "10");
         VERIFY(r.data() == v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // front
         uxs::db::value v(init);
@@ -91,7 +89,7 @@ int test_insert_no_realloc() {
         auto r = v.as_array();
         v.insert(0, 3, "10");
         VERIFY(r.data() == v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }
@@ -104,7 +102,7 @@ int test_insert_needs_realloc() {
         auto r = v.as_array();
         v.insert(v.size(), 3, "10");
         VERIFY(r.data() != v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // mid1
         uxs::db::value v(init);
@@ -112,7 +110,7 @@ int test_insert_needs_realloc() {
         auto r = v.as_array();
         v.insert(3, 3, "10");
         VERIFY(r.data() != v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // mid2
         uxs::db::value v(init);
@@ -120,7 +118,7 @@ int test_insert_needs_realloc() {
         auto r = v.as_array();
         v.insert(6, 3, "10");
         VERIFY(r.data() != v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {  // front
         uxs::db::value v(init);
@@ -128,7 +126,7 @@ int test_insert_needs_realloc() {
         auto r = v.as_array();
         v.insert(0, 3, "10");
         VERIFY(r.data() != v.as_array().data());
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }

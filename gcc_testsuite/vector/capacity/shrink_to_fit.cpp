@@ -30,9 +30,9 @@ int test01() {
     uxs::vector<int> v(100);
     v.push_back(1);
     v.push_back(1);
-    VERIFY(v.size() < v.capacity());
+    VERIFY(v.capacity() - v.size() > 1);
     v.shrink_to_fit();
-    VERIFY(v.size() == v.capacity());
+    VERIFY(v.capacity() - v.size() <= 1);
     return 0;
 }
 

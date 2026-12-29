@@ -94,9 +94,13 @@ else()
       add_compile_options(-Wno-ignored-attributes)
     endif()
   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 12)
+      add_compile_options($<$<CONFIG:Release>:-Wno-uninitialized>)
+    endif()
     if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
       add_compile_options($<$<CONFIG:Release>:-Wno-use-after-free>)
     endif()
+    add_compile_options($<$<CONFIG:Release>:-Wno-maybe-uninitialized>)
     add_compile_options($<$<CONFIG:Release>:-Wno-stringop-overflow>)
     add_compile_options($<$<CONFIG:Release>:-Wno-stringop-overread>)
     add_compile_options($<$<CONFIG:Release>:-Wno-array-bounds>)
@@ -179,7 +183,8 @@ endif()
 # ##############################################################################
 # Add `uxs-tests` build target
 
-file(GLOB_RECURSE TEST_SOURCES tests/*.h;tests/*.cpp)
+file(GLOB_RECURSE TEST_SOURCES
+     testsuite/*.h;testsuite/*.cpp;tests/*.h;tests/*.cpp)
 if(NOT MSVC AND NOT OPTION_USE_LIBCPP)
   file(GLOB_RECURSE GCC_TESTSUITE_SOURCES gcc_testsuite/*.h;gcc_testsuite/*.cpp)
 endif()
@@ -190,8 +195,9 @@ add_executable(uxs-tests ${TEST_SOURCES} ${GCC_TESTSUITE_SOURCES}
 target_compile_definitions(
   uxs-tests PRIVATE VERSION=${VERSION} VERSION_UXS=${VERSION_UXS}
                     VERSION_UXS_LEGACY=${VERSION_UXS_LEGACY})
-target_include_directories(uxs-tests PRIVATE tests/include 3rdparty/fmt/include
-                                             gcc_testsuite/include)
+target_include_directories(
+  uxs-tests PRIVATE testsuite/include tests/include 3rdparty/fmt/include
+                    gcc_testsuite/include)
 target_link_libraries(uxs-tests PRIVATE UXS::UXS uxs-legacy)
 
 install(TARGETS uxs-tests RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -205,8 +211,8 @@ if(OPTION_BUILD_STATIC)
   target_compile_definitions(
     uxs-tests-static PRIVATE VERSION=${VERSION} VERSION_UXS=${VERSION_UXS})
   target_include_directories(
-    uxs-tests-static PRIVATE tests/include 3rdparty/fmt/include
-                             gcc_testsuite/include)
+    uxs-tests-static PRIVATE testsuite/include tests/include
+                             3rdparty/fmt/include gcc_testsuite/include)
   target_link_libraries(uxs-tests-static PRIVATE UXS::UXS-static
                                                  uxs-legacy-static)
 

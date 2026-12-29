@@ -1,7 +1,8 @@
-#include "uxs_testsuite/legacy/rbtree_tests.h"
+#include "uxs_tests/legacy/rbtree_tests.h"
 
 #include <uxs-legacy/map.h>
 
+#include <functional>
 #include <initializer_list>
 
 using namespace uxs_testsuite;
@@ -9,12 +10,12 @@ using namespace uxs_testsuite;
 namespace {
 
 int test_merge() {
-    test_allocator<void> al;
-    uxs::map<int, std::string, std::less<int>, test_allocator<std::pair<const int, std::string>>> u(al);
+    TestAllocator<void> al;
+    uxs::map<int, std::string, std::less<int>, TestAllocator<std::pair<const int, std::string>>> u(al);
     using init_type = std::initializer_list<std::decay_t<decltype(u)>::value_type>;
-    uxs::map<int, std::string, std::less<int>, test_allocator<std::pair<const int, std::string>>> ma(
+    uxs::map<int, std::string, std::less<int>, TestAllocator<std::pair<const int, std::string>>> ma(
         init_type{{1, "apple"}, {5, "pear"}, {10, "banana"}}, al);
-    uxs::map<int, std::string, std::less<int>, test_allocator<std::pair<const int, std::string>>> mb(
+    uxs::map<int, std::string, std::less<int>, TestAllocator<std::pair<const int, std::string>>> mb(
         init_type{{2, "zorro"}, {4, "batman"}, {5, "X"}, {8, "alpaca"}}, al);
     u.merge(ma);
     u.merge(mb);

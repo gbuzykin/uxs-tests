@@ -1,0 +1,41 @@
+#include "uxs_testsuite/suite.h"
+
+#include <uxs-legacy/list.h>
+#include <uxs-legacy/pool_allocator.h>
+
+#include <list>
+
+namespace {
+
+using uxs_testsuite::TestType;
+
+template<typename Ty>
+using Pool = uxs::pool_allocator<Ty>;
+
+template<typename Ty>
+using GlobalPool = uxs::global_pool_allocator<Ty>;
+
+#define ADD_LIST_TEST_CASE(...) \
+    ADD_TEST_CASE_2("3-metrics <legacy>", "sizeof(" #__VA_ARGS__ ")") { \
+        uxs_testsuite::TestSystem::instance().set_result(static_cast<int>(sizeof(uxs::__VA_ARGS__))); \
+    } \
+    static_assert(true, "")
+
+#define ADD_LIST_TEST_CASE_STL(...) \
+    ADD_TEST_CASE_2("3-metrics <legacy>", "sizeof(" #__VA_ARGS__ ")") { \
+        uxs_testsuite::TestSystem::instance().set_result(static_cast<int>(sizeof(std::__VA_ARGS__)), "STL"); \
+    } \
+    static_assert(true, "")
+
+ADD_LIST_TEST_CASE(list<TestType>);
+ADD_LIST_TEST_CASE(list<TestType, Pool<TestType>>);
+ADD_LIST_TEST_CASE(list<TestType, GlobalPool<TestType>>);
+ADD_LIST_TEST_CASE(list<TestType>::iterator);
+ADD_LIST_TEST_CASE(detail::list_node_type<TestType>);
+
+ADD_LIST_TEST_CASE_STL(list<TestType>);
+ADD_LIST_TEST_CASE_STL(list<TestType, Pool<TestType>>);
+ADD_LIST_TEST_CASE_STL(list<TestType, GlobalPool<TestType>>);
+ADD_LIST_TEST_CASE_STL(list<TestType>::iterator);
+
+}  // namespace

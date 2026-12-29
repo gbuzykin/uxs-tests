@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -18,13 +18,13 @@ int test_append_to_empty() {
         uxs::db::value v;
         auto* p = &(*v.append_new("1", "A")).value();
         VERIFY(p == &v["1"]);
-        CHECK_OBJECT(v, tst.size(), tst.begin());
+        CHECK_OBJECT(v, tst);
     }
     {
         uxs::db::value v(uxs::db::object_tag);
         auto* p = &(*v.append_new("1", "A")).value();
         VERIFY(p == &v["1"]);
-        CHECK_OBJECT(v, tst.size(), tst.begin());
+        CHECK_OBJECT(v, tst);
     }
     return 0;
 }
@@ -36,7 +36,7 @@ int test_append() {
     uxs::db::value v(init);
     auto* p = &(*v.append_new("6", "F")).value();
     VERIFY(p == &v["6"]);
-    CHECK_OBJECT(v, tst.size(), tst.begin());
+    CHECK_OBJECT(v, tst);
     return 0;
 }
 

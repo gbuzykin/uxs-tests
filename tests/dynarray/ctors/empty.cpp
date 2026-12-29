@@ -1,10 +1,10 @@
-#include "uxs_testsuite/dynarray_tests.h"
+#include "uxs_tests/dynarray_tests.h"
 
 using namespace uxs_testsuite;
 
 namespace {
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_empty_default_alloc() {
     uxs::dynarray<Ty, 0> v;
     CHECK_EMPTY(v);
@@ -12,20 +12,20 @@ int test_empty_default_alloc() {
     return 0;
 }
 
-template<typename Ty = T>
+template<typename Ty = TestType>
 int test_empty_external_alloc() {
-    test_allocator<void> al;
+    TestAllocator<void> al;
 
     {
-        uxs::dynarray<Ty, 0, test_allocator<Ty>> v(al);
+        uxs::dynarray<Ty, 0, TestAllocator<Ty>> v(al);
         CHECK_EMPTY(v);
         VERIFY(v.capacity() == 0);
         VERIFY(v.get_allocator() == al);
-        VERIFY(T::instance_count == 0);
+        VERIFY(Ty::instance_count == 0);
         VERIFY(al.get_alloc_detected() == 0);
     }
 
-    VERIFY(T::instance_count == 0);
+    VERIFY(Ty::instance_count == 0);
     VERIFY(al.get_alloc_detected() == 0);
     return 0;
 }

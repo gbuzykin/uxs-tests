@@ -1,14 +1,14 @@
-#include "uxs_testsuite/types.h"
+#include "uxs_testsuite/suite.h"
 
 #include <uxs-legacy/multimap.h>
 #include <uxs/iterator.h>
 
-using namespace uxs_testsuite;
+using uxs_testsuite::TestType;
 
-static_assert(std::is_nothrow_default_constructible<uxs::multimap<T, std::string>>::value, "");
-static_assert(std::is_copy_constructible<uxs::multimap<T, std::string>>::value, "");
-static_assert(std::is_nothrow_move_constructible<uxs::multimap<T, std::string>>::value, "");
-static_assert(std::is_copy_assignable<uxs::multimap<T, std::string>>::value, "");
-static_assert(std::is_nothrow_move_assignable<uxs::multimap<T, std::string>>::value, "");
-static_assert(est::is_input_iterator<uxs::multimap<T, std::string>::iterator>::value == true, "");
-static_assert(est::is_random_access_iterator<uxs::multimap<T, std::string>::iterator>::value == false, "");
+STATIC_VERIFY(std::is_nothrow_default_constructible<uxs::multimap<TestType, std::string>>::value);
+STATIC_VERIFY(std::is_copy_constructible<uxs::multimap<TestType, std::string>>::value);
+STATIC_VERIFY(std::is_nothrow_move_constructible<uxs::multimap<TestType, std::string>>::value);
+STATIC_VERIFY(std::is_copy_assignable<uxs::multimap<TestType, std::string>>::value);
+STATIC_VERIFY(std::is_nothrow_move_assignable<uxs::multimap<TestType, std::string>>::value);
+STATIC_VERIFY(est::is_input_iterator<uxs::multimap<TestType, std::string>::iterator>::value == true);
+STATIC_VERIFY(est::is_random_access_iterator<uxs::multimap<TestType, std::string>::iterator>::value == false);

@@ -1,8 +1,6 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
-#include <list>
-#include <vector>
 
 using namespace uxs_testsuite;
 
@@ -23,9 +21,9 @@ int test_append_empty() {
         CHECK_ARRAY_EMPTY(v);
         // append empty to not empty :
         v.append(uxs::db::array_tag, 3, "10");  // prepare not empty
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         v.append(uxs::db::array_tag, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     {
         uxs::db::value v(uxs::db::array_tag);
@@ -34,9 +32,9 @@ int test_append_empty() {
         CHECK_ARRAY_EMPTY(v);
         // append empty to not empty :
         v.append(uxs::db::array_tag, 3, "10");  // prepare not empty
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
         v.append(uxs::db::array_tag, 0, "10");
-        CHECK_ARRAY(v, tst.size(), tst.begin());
+        CHECK_ARRAY(v, tst);
     }
     return 0;
 }
@@ -49,7 +47,7 @@ int test_append_no_realloc() {
     auto r = v.as_array();
     v.append(uxs::db::array_tag, 3, "10");
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 
@@ -60,7 +58,7 @@ int test_append_needs_realloc() {
     auto r = v.as_array();
     v.append(uxs::db::array_tag, 3, "10");
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, tst.size(), tst.begin());
+    CHECK_ARRAY(v, tst);
     return 0;
 }
 

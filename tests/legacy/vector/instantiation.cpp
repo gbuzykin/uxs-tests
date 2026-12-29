@@ -1,10 +1,8 @@
-#include "uxs_testsuite/types.h"
+#include "uxs_testsuite/test_types.h"
 
 #include <uxs-legacy/vector.h>
 
-using namespace uxs_testsuite;
-
 namespace uxs {
-template class vector<T>;
-template class vector<T_ThrowingMove>;
+template class vector<uxs_testsuite::TestType>;
+template class vector<uxs_testsuite::TestThrowingMoveType>;
 }  // namespace uxs

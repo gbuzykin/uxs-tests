@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -25,7 +25,7 @@ int test_not_a_object() {
 int test_erase_from_empty() {
     uxs::db::value v(uxs::db::object_tag);
     v.erase("1");
-    CHECK_RECORD_EMPTY(v);
+    CHECK_OBJECT_EMPTY(v);
     return 0;
 }
 
@@ -38,17 +38,17 @@ int test_erase() {
     uxs::db::value v(init);
     // back
     v.erase("5");
-    CHECK_OBJECT(v, tst1.size(), tst1.begin());
+    CHECK_OBJECT(v, tst1);
     // mid
     v.erase("2");
-    CHECK_OBJECT(v, tst2.size(), tst2.begin());
+    CHECK_OBJECT(v, tst2);
     VERIFY(v.find("2") == v.end());
     // front
     v.erase("1");
-    CHECK_OBJECT(v, tst3.size(), tst3.begin());
+    CHECK_OBJECT(v, tst3);
     // not find
     v.erase("1");
-    CHECK_OBJECT(v, tst3.size(), tst3.begin());
+    CHECK_OBJECT(v, tst3);
     return 0;
 }
 
@@ -62,16 +62,16 @@ int test_erase_one() {
     uxs::db::value v(init);
     // back
     v.erase(v.find("5"));
-    CHECK_OBJECT(v, tst1.size(), tst1.begin());
+    CHECK_OBJECT(v, tst1);
     // mid
     v.erase(v.find("2"));
-    CHECK_OBJECT(v, tst2.size(), tst2.begin());
+    CHECK_OBJECT(v, tst2);
     v.erase(v.find("2"));
-    CHECK_OBJECT(v, tst2a.size(), tst2a.begin());
+    CHECK_OBJECT(v, tst2a);
     VERIFY(v.find("2") == v.end());
     // front
     v.erase(v.find("1"));
-    CHECK_OBJECT(v, tst3.size(), tst3.begin());
+    CHECK_OBJECT(v, tst3);
     return 0;
 }
 

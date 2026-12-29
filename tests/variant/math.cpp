@@ -12,9 +12,8 @@ using namespace math;
 
 bool uxs::variant_type_impl<quat>::convert_from(variant_id_t type, void* to, const void* from) {
     auto& result = *static_cast<quat*>(to);
-    if (type == variant_id::string) {
-        return !!uxs::from_string_v(*static_cast<const std::string*>(from), result);
-    } else if (type == variant_id::vector4d) {
+    if (type == variant_id::string) { return !!uxs::from_string_v(*static_cast<const std::string*>(from), result); }
+    if (type == variant_id::vector4d) {
         const auto& v = *static_cast<const vec4*>(from);
         result = quat(v.x(), v.y(), v.z(), v.w());
     } else {

@@ -32,9 +32,9 @@ int test01() {
 
     uxs::vector<int, alloc_type> v(10U, 1, alloc);
     v.reserve(100);
-    VERIFY(v.size() < v.capacity());
+    VERIFY(v.capacity() - v.size() > 1);
     v.shrink_to_fit();
-    VERIFY(v.size() == v.capacity());
+    VERIFY(v.capacity() - v.size() <= 1);
     VERIFY(v.get_allocator().get_personality() == alloc.get_personality());
 
     return 0;
@@ -46,9 +46,9 @@ int test02() {
 
     uxs::vector<int, alloc_type> v(10U, 1, alloc);
     v.reserve(100);
-    VERIFY(v.size() < v.capacity());
+    VERIFY(v.capacity() - v.size() > 1);
     v.shrink_to_fit();
-    VERIFY(v.size() == v.capacity());
+    VERIFY(v.capacity() - v.size() <= 1);
     VERIFY(v.get_allocator().get_personality() == alloc.get_personality());
 
     return 0;

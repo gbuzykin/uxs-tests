@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -18,7 +18,7 @@ int test_copy_from_not_empty() {
     std::initializer_list<uxs::db::value> init = {"1", "2", "3", "4", "5"};
     uxs::db::value v_from(init);
     uxs::db::value v(v_from);
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     return 0;
 }
 

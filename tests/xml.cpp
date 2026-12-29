@@ -1,42 +1,33 @@
 #include "uxs_testsuite/suite.h"
 
-#include <uxs/db/value.h>
 #include <uxs/db/xml.h>
 #include <uxs/io/filebuf.h>
 #include <uxs/io/iflatbuf.h>
 #include <uxs/io/iostate.h>
 #include <uxs/io/oflatbuf.h>
-#include <uxs/span.h>
-#include <uxs/string_view.h>
 
-extern std::string g_testdata_path;
-
-static_assert(std::is_same<decltype(uxs::db::xml::get<0>(std::declval<uxs::db::xml::parser<char>&>())),
-                           uxs::db::xml::token_t>::value,
-              "");
-static_assert(
-    std::is_same<decltype(uxs::db::xml::get<1>(std::declval<uxs::db::xml::parser<char>&>())), std::string_view>::value,
-    "");
-static_assert(
-    std::is_same<decltype(uxs::db::xml::get<2>(std::declval<uxs::db::xml::parser<char>&>())), uxs::db::value&>::value,
-    "");
-static_assert(std::is_same<decltype(uxs::db::xml::get<2>(std::declval<const uxs::db::xml::parser<char>&>())),
-                           const uxs::db::value&>::value,
-              "");
-static_assert(
-    std::is_same<decltype(uxs::db::xml::get<2>(std::declval<uxs::db::xml::parser<char>&&>())), uxs::db::value&&>::value,
-    "");
-static_assert(std::is_same<decltype(uxs::db::xml::get<2>(std::declval<const uxs::db::xml::parser<char>&&>())),
-                           const uxs::db::value&>::value,
-              "");
+STATIC_VERIFY(std::is_same<decltype(uxs::db::xml::get<0>(std::declval<uxs::db::xml::parser<char>&>())),
+                           uxs::db::xml::token_t>::value);
+STATIC_VERIFY(
+    std::is_same<decltype(uxs::db::xml::get<1>(std::declval<uxs::db::xml::parser<char>&>())), std::string_view>::value);
+STATIC_VERIFY(
+    std::is_same<decltype(uxs::db::xml::get<2>(std::declval<uxs::db::xml::parser<char>&>())), uxs::db::value&>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::xml::get<2>(std::declval<const uxs::db::xml::parser<char>&>())),
+                           const uxs::db::value&>::value);
+STATIC_VERIFY(
+    std::is_same<decltype(uxs::db::xml::get<2>(std::declval<uxs::db::xml::parser<char>&&>())), uxs::db::value&&>::value);
+STATIC_VERIFY(std::is_same<decltype(uxs::db::xml::get<2>(std::declval<const uxs::db::xml::parser<char>&&>())),
+                           const uxs::db::value&>::value);
 
 namespace {
 
-int test_xml_1() {
-    uxs::filebuf ifile((g_testdata_path + "xml/test-001.xml").c_str(), "r");
+ADD_TEST_CASE_2("", "xml reader and writer") {
+    const auto file_name = uxs_testsuite::TestSystem::instance().get_data_path("xml/test-001.xml");
+
+    uxs::filebuf ifile(file_name.c_str(), "r");
     VERIFY(ifile);
 
-    const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
+    const std::size_t sz = static_cast<std::size_t>(ifile.seek(0, uxs::seekdir::end));
     ifile.seek(0);
 
     std::string txt;
@@ -57,13 +48,14 @@ int test_xml_1() {
 
     uxs::iflatbuf input(txt);
     uxs::db::xml::parser<char> rd(input);
-    uxs::db::xml::parser_iterator<char> it{rd}, it_end{};
+    uxs::db::xml::parser_iterator<char> it{rd};
+    uxs::db::xml::parser_iterator<char> it_end{};
 
     VERIFY(it->token_type() == uxs::db::xml::token_t::preamble && it->name() == "xml");
     VERIFY(it->attributes().value<std::string_view>("version") == "1.1");
     VERIFY(it->attributes().value<std::string_view>("encoding") == "UTF-8");
 
-    auto read_plane_text = [&it]() {
+    const auto read_plane_text = [&it]() {
         std::string txt;
         for (; it->token_type() == uxs::db::xml::token_t::plain_text; ++it) { txt += it->text(); }
         return txt;
@@ -122,15 +114,15 @@ int test_xml_1() {
 
     ++it;
     VERIFY(it == it_end);
-
-    return 0;
 }
 
-int test_xml_2() {
-    uxs::filebuf ifile((g_testdata_path + "xml/test-002.xml").c_str(), "r");
+ADD_TEST_CASE_2("", "xml reader and writer") {
+    const auto file_name = uxs_testsuite::TestSystem::instance().get_data_path("xml/test-002.xml");
+
+    uxs::filebuf ifile(file_name.c_str(), "r");
     VERIFY(ifile);
 
-    const size_t sz = static_cast<size_t>(ifile.seek(0, uxs::seekdir::end));
+    const std::size_t sz = static_cast<std::size_t>(ifile.seek(0, uxs::seekdir::end));
     ifile.seek(0);
 
     std::string txt;
@@ -166,7 +158,8 @@ int test_xml_2() {
 
     uxs::iflatbuf input(txt);
     uxs::db::xml::parser<char> rd(input);
-    uxs::db::xml::parser_iterator<char> it{rd}, it_end{};
+    uxs::db::xml::parser_iterator<char> it{rd};
+    uxs::db::xml::parser_iterator<char> it_end{};
 
     VERIFY(it->token_type() == uxs::db::xml::token_t::preamble && it->name() == "xml");
     VERIFY(it->attributes().value<std::string_view>("version") == "1.1");
@@ -207,11 +200,6 @@ int test_xml_2() {
 
     ++it;
     VERIFY(it == it_end);
-
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "xml reader and writer", test_xml_1);
-ADD_TEST_CASE("", "xml reader and writer", test_xml_2);

@@ -1,8 +1,9 @@
-#include "uxs_testsuite/legacy/rbtree_tests.h"
+#include "uxs_tests/legacy/rbtree_tests.h"
 
 #include <uxs-legacy/multiset.h>
 #include <uxs-legacy/set.h>
 
+#include <functional>
 #include <initializer_list>
 
 using namespace uxs_testsuite;
@@ -10,22 +11,24 @@ using namespace uxs_testsuite;
 namespace {
 
 int test_extract() {
-    test_allocator<void> al;
-    uxs::multiset<T, std::less<T>, test_allocator<T>> s1(std::initializer_list<T>{1, 2, 3, 4, 5}, al), s2(al);
+    TestAllocator<void> al;
+    uxs::multiset<TestType, std::less<TestType>, TestAllocator<TestType>> s1(
+        std::initializer_list<TestType>{1, 2, 3, 4, 5}, al);
+    uxs::multiset<TestType, std::less<TestType>, TestAllocator<TestType>> s2(al);
 
     auto nh = s1.extract(3);
     s2.insert(std::move(nh));
 
-    int tst1[] = {1, 2, 4, 5};
-    CHECK(s1, 4, tst1);
+    std::initializer_list<int> tst1 = {1, 2, 4, 5};
+    CHECK(s1, tst1);
 
-    int tst2[] = {3};
-    CHECK(s2, 1, tst2);
+    std::initializer_list<int> tst2 = {3};
+    CHECK(s2, tst2);
 
     decltype(nh) nh2;
     decltype(nh) nh3{s1.extract(4)};
 
-    uxs::set<T, std::less<T>, test_allocator<T>> s3(al);
+    uxs::set<TestType, std::less<TestType>, TestAllocator<TestType>> s3(al);
     nh = s1.extract(5);
     auto result = s3.insert(std::move(nh));
     VERIFY(result.inserted);

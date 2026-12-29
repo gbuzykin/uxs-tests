@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -9,7 +9,7 @@ namespace {
 int test_initializer_not_empty() {
     std::initializer_list<uxs::db::value> init = {"1", "2", "3", "4", "5"};
     uxs::db::value v(init);
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     return 0;
 }
 

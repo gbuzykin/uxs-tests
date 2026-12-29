@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -21,8 +21,8 @@ int test_reserve_empty() {
         v.reserve(uxs::db::array_tag, 10);
         CHECK_ARRAY_EMPTY(v);
         auto r = v.as_array();
-        size_t n = 0;
-        for (auto s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
+        std::size_t n = 0;
+        for (const auto* s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
             v.push_back(s);
             VERIFY(++n == v.size());
             VERIFY(r.data() == v.as_array().data());
@@ -36,8 +36,8 @@ int test_reserve_empty() {
         v.reserve(uxs::db::array_tag, 10);
         CHECK_ARRAY_EMPTY(v);
         auto r = v.as_array();
-        size_t n = 0;
-        for (auto s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
+        std::size_t n = 0;
+        for (const auto* s : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}) {
             v.push_back(s);
             VERIFY(++n == v.size());
             VERIFY(r.data() == v.as_array().data());
@@ -52,10 +52,10 @@ int test_reserve_more() {
     auto r = v.as_array();
     v.reserve(uxs::db::array_tag, 10);
     VERIFY(r.data() != v.as_array().data());
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     r = v.as_array();
-    size_t n = 5;
-    for (auto s : {"6", "7"}) {
+    std::size_t n = 5;
+    for (const auto* s : {"6", "7"}) {
         v.push_back(s);
         VERIFY(++n == v.size());
         VERIFY(r.data() == v.as_array().data());
@@ -69,10 +69,10 @@ int test_reserve_less() {
     auto r = v.as_array();
     v.reserve(uxs::db::array_tag, 4);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     v.reserve(uxs::db::array_tag, 0);
     VERIFY(r.data() == v.as_array().data());
-    CHECK_ARRAY(v, init.size(), init.begin());
+    CHECK_ARRAY(v, init);
     return 0;
 }
 

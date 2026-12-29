@@ -1,6 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
-
-#include <uxs/string_view.h>
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -18,8 +16,8 @@ int test_assign() {
 
     v2 = init2;
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, init2.size(), init2.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, init2);
     return 0;
 }
 
@@ -34,8 +32,8 @@ int test_append() {
 
     v2.append(uxs::db::object_tag, ins);
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, tst.size(), tst.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, tst);
     return 0;
 }
 
@@ -50,8 +48,8 @@ int test_append_one() {
 
     (*v2.append_new("6", "F")).value();
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, tst.size(), tst.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, tst);
     return 0;
 }
 
@@ -64,8 +62,8 @@ int test_clear() {
 
     v2.clear();
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_RECORD_EMPTY(v2);
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT_EMPTY(v2);
     return 0;
 }
 
@@ -79,8 +77,8 @@ int test_erase() {
 
     v2.erase("3");
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, tst.size(), tst.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, tst);
     return 0;
 }
 
@@ -96,8 +94,8 @@ int test_erase2() {
 
     v2.erase(it);
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, tst.size(), tst.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, tst);
     return 0;
 }
 
@@ -111,8 +109,8 @@ int test_access() {
 
     v2.at("3") = "Z";
 
-    CHECK_OBJECT(v, init.size(), init.begin());
-    CHECK_OBJECT(v2, tst.size(), tst.begin());
+    CHECK_OBJECT(v, init);
+    CHECK_OBJECT(v2, tst);
     return 0;
 }
 

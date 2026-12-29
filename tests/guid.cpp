@@ -5,6 +5,8 @@
 #include <uxs/string_conv.h>
 #include <uxs/string_util.h>
 
+#include <stdexcept>
+
 namespace {
 
 template<typename StrLikeTy, typename = std::enable_if_t<uxs::is_string_like<StrLikeTy>::value>>
@@ -21,7 +23,7 @@ UXS_CONSTEXPR uxs::guid guid_from_string(const StrLikeTy& s) {
     return id;
 }
 
-int test_guid_1() {
+ADD_TEST_CASE_2("", "guid") {
     for (int i = 0; i < 1000; ++i) {
         const uxs::guid id = uxs::guid::generate();
 
@@ -50,11 +52,10 @@ int test_guid_1() {
     VERIFY(id.layout.l == 0x17364152 && id.layout.w[0] == 0x36b4 && id.layout.w[1] == 0x4b3e);
     VERIFY(id.layout.b[0] == 0x81 && id.layout.b[1] == 0xba && id.layout.b[2] == 0x5e && id.layout.b[3] == 0x79);
     VERIFY(id.layout.b[4] == 0xa6 && id.layout.b[5] == 0x81 && id.layout.b[6] == 0xba && id.layout.b[7] == 0xee);
-    return 0;
 }
 
-int test_guid_2() {
 #if __cplusplus >= 201703L
+ADD_TEST_CASE_2("", "guid") {
     constexpr uxs::guid id0;
     constexpr bool is_valid = id0.valid() && id0 == uxs::guid();
     VERIFY(!is_valid);
@@ -70,12 +71,7 @@ int test_guid_2() {
 
     constexpr uxs::guid id4 = guid_from_string("{17364152-36B4-4B3E-81BA-5E79A681BAEE}");
     VERIFY(uxs::to_string(id4) == "{17364152-36b4-4b3e-81ba-5e79a681baee}");
+}
 #endif
 
-    return 0;
-}
-
 }  // namespace
-
-ADD_TEST_CASE("", "guid", test_guid_1);
-ADD_TEST_CASE("", "guid", test_guid_2);

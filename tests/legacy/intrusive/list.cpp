@@ -1,7 +1,6 @@
 #include "uxs_testsuite/suite.h"
 
 #include <uxs-legacy/intrusive/list.h>
-#include <uxs/utility.h>
 
 #include <iterator>
 #include <vector>
@@ -9,11 +8,13 @@
 namespace {
 
 struct Integer0 : uxs::intrusive::list_links_t {
-    static size_t counter;
+    static std::size_t counter;
     bool valid_;
     int a_;
     explicit Integer0(int a) : valid_(true), a_(a) { ++counter; }
-    Integer0(const Integer0& a) : valid_(true), a_(a.a_) { ++counter; }
+    Integer0(const Integer0& a) : uxs::intrusive::list_links_t(a), valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++counter; }
+    }
     Integer0(Integer0&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer0() {
         if (valid_) { --counter; }
@@ -34,7 +35,9 @@ struct Integer1 {
     };
 
     explicit Integer1(int a) : valid_(true), a_(a) { ++Integer0::counter; }
-    Integer1(const Integer1& a) : valid_(true), a_(a.a_) { ++Integer0::counter; }
+    Integer1(const Integer1& a) : valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++Integer0::counter; }
+    }
     Integer1(Integer1&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer1() {
         if (valid_) { --Integer0::counter; }
@@ -42,8 +45,8 @@ struct Integer1 {
     int a() const { return a_; }
 };
 
-static_assert(std::is_standard_layout<uxs::intrusive::list_links_t>::value, "");
-static_assert(std::is_standard_layout<Integer1>::value, "");
+STATIC_VERIFY(std::is_standard_layout<uxs::intrusive::list_links_t>::value);
+STATIC_VERIFY(std::is_standard_layout<Integer1>::value);
 
 struct Integer {
     bool valid_;
@@ -71,7 +74,9 @@ struct Integer {
         uxs::intrusive::opt_member_hook<Integer, member_hook_with_unique_ptr_t, &Integer::member_hook_with_unique_ptr_>;
 
     explicit Integer(int a) : valid_(true), a_(a) { ++Integer0::counter; }
-    Integer(const Integer& a) : valid_(true), a_(a.a_) { ++Integer0::counter; }
+    Integer(const Integer& a) : valid_(a.valid_), a_(a.a_) {
+        if (valid_) { ++Integer0::counter; }
+    }
     Integer(Integer&& a) : valid_(a.valid_), a_(a.a_) { a.valid_ = false; }
     ~Integer() {
         if (valid_) { --Integer0::counter; }
@@ -79,13 +84,13 @@ struct Integer {
     int a() const { return a_; }
 };
 
-size_t Integer0::counter = 0;
+std::size_t Integer0::counter = 0;
 
 inline Integer1* Integer1::member_hook_caster::cast(uxs::intrusive::list_links_t* h) const {
     return uxs::get_containing_record<Integer1, offsetof(Integer1, member_hook_)>(h);
 }
 
-int test_list_0() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer0> vec;
@@ -101,10 +106,13 @@ int test_list_0() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 5);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -123,20 +131,19 @@ int test_list_0() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
 
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
-int test_list_1() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer1> vec;
@@ -158,10 +165,13 @@ int test_list_1() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 5);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -180,20 +190,19 @@ int test_list_1() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
 
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
-int test_list_2() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer> vec;
@@ -214,10 +223,13 @@ int test_list_2() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 5);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -236,22 +248,21 @@ int test_list_2() {
     VERIFY(list.begin()->a() == 3);
     VERIFY(std::next(list.begin())->a() == 4);
 
-    auto p1 = list.extract_front();
+    auto* p1 = list.extract_front();
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
     VERIFY(p1->member_hook_with_ptr_.ptr == nullptr);
 
-    auto p2 = list.extract_back();
+    auto* p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
     VERIFY(p2->member_hook_with_ptr_.ptr == nullptr);
 
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
-int test_list_3() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer> vec;
@@ -273,10 +284,13 @@ int test_list_3() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 10);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -305,22 +319,21 @@ int test_list_3() {
     VERIFY(list.size() == 1);
     VERIFY(p1->a() == 3);
     VERIFY(list.begin()->a() == 4);
-    VERIFY(!p1->member_hook_with_unique_ptr_.ptr.get());
+    VERIFY(p1->member_hook_with_unique_ptr_.ptr.get() == nullptr);
 
     auto p2 = list.extract_back();
     VERIFY(list.size() == 0 && list.empty());
     VERIFY(p2->a() == 4);
-    VERIFY(!p2->member_hook_with_unique_ptr_.ptr.get());
+    VERIFY(p2->member_hook_with_unique_ptr_.ptr.get() == nullptr);
 
     VERIFY(Integer0::counter == 7);
 
     p1.reset();
     p2.reset();
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
-int test_list_4() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer1> vec;
@@ -344,10 +357,13 @@ int test_list_4() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 10);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -386,10 +402,9 @@ int test_list_4() {
     p1.reset();
     p2.reset();
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
-int test_list_5() {
+ADD_TEST_CASE_2("", "intrusive::list") {
     Integer0::counter = 0;
 
     std::vector<Integer> vec;
@@ -412,10 +427,13 @@ int test_list_5() {
     VERIFY(vec.size() == list.size());
     VERIFY(Integer0::counter == 10);
 
-    size_t n = 0;
-    for (const auto& x : list) { VERIFY(x.a() == vec[n++].a()); }
+    std::size_t n = 0;
+    for (const auto& x : list) {
+        VERIFY(x.a() == vec[n].a());
+        ++n;
+    }
 
-    auto it = list.erase(list.begin());
+    const auto it = list.erase(list.begin());
     VERIFY(it == list.begin());
     VERIFY(list.size() == 4);
     VERIFY(list.begin()->a() == 2);
@@ -456,14 +474,6 @@ int test_list_5() {
     p1.reset();
     p2.reset();
     VERIFY(Integer0::counter == 5);
-    return 0;
 }
 
 }  // namespace
-
-ADD_TEST_CASE("", "intrusive::list", test_list_0);
-ADD_TEST_CASE("", "intrusive::list", test_list_1);
-ADD_TEST_CASE("", "intrusive::list", test_list_2);
-ADD_TEST_CASE("", "intrusive::list", test_list_3);
-ADD_TEST_CASE("", "intrusive::list", test_list_4);
-ADD_TEST_CASE("", "intrusive::list", test_list_5);

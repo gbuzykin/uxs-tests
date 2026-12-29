@@ -1,4 +1,4 @@
-#include "uxs_testsuite/db_value_tests.h"
+#include "uxs_tests/db_value_tests.h"
 
 #include <initializer_list>
 
@@ -26,13 +26,13 @@ int test_erase_one() {
     uxs::db::value v(init);
     // back
     v.erase(4);
-    CHECK_ARRAY(v, tst1.size(), tst1.begin());
+    CHECK_ARRAY(v, tst1);
     // mid
     v.erase(1);
-    CHECK_ARRAY(v, tst2.size(), tst2.begin());
+    CHECK_ARRAY(v, tst2);
     // front
     v.erase(0);
-    CHECK_ARRAY(v, tst3.size(), tst3.begin());
+    CHECK_ARRAY(v, tst3);
     return 0;
 }
 

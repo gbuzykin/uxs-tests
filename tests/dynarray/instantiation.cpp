@@ -1,10 +1,8 @@
-#include "uxs_testsuite/types.h"
+#include "uxs_testsuite/test_types.h"
 
 #include <uxs/dynarray.h>
 
-using namespace uxs_testsuite;
-
 namespace uxs {
-template class dynarray<T, 0>;
-template class dynarray<T_ThrowingMove, 0>;
+template class dynarray<uxs_testsuite::TestType, 0>;
+template class dynarray<uxs_testsuite::TestThrowingMoveType, 0>;
 }  // namespace uxs
