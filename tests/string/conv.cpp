@@ -2,9 +2,9 @@
 
 #include "fmt/compile.h"
 #include "uxs_testsuite/suite.h"
-#include "uxs_testsuite/util/not_relocatable_vector.h"
 #include "uxs_testsuite/util/thread_pool.h"
 
+#include <uxs/fixed_dynarray.h>
 #include <uxs/guid.h>
 #include <uxs/membuffer.h>
 #include <uxs/string_conv.h>
@@ -1484,7 +1484,9 @@ void bruteforce_integer(std::uint64_t iter_count, uxs::fmt_flags flags = uxs::fm
                                                              std::numeric_limits<std::int64_t>::max());
 
     auto ctx = est::make_unique<test_context_i64[]>(job_count);
-    util::not_relocatable_vector<util::future<int>> futures(job_count);
+
+    using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -1493,30 +1495,30 @@ void bruteforce_integer(std::uint64_t iter_count, uxs::fmt_flags flags = uxs::fm
     for (std::uint64_t iter = 0; iter < iter_count; ++iter) {
         uxs_testsuite::print_progress(iter, iter_count, progress);
 
-        unsigned n_job = static_cast<unsigned>(futures.size());
+        unsigned n_job = static_cast<unsigned>(work_items.size());
 
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = futures[n_job].try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);
                 VERIFY(false);
             }
         } else {
-            futures.emplace_back();
+            work_items.emplace_back(test_func, std::ref(ctx[n_job]));
         }
 
         ctx[n_job].iter = iter;
         for (std::int64_t& val : ctx[n_job].vals) { val = distribution(generator); }
 
-        futures[n_job] = util::async(thread_pool, test_func, std::ref(ctx[n_job]));
+        thread_pool.queue(work_items[n_job]);
     }
 
     thread_pool.acquire_semaphore(0);
-    for (unsigned n_job = 0; n_job < job_count; ++n_job) {
-        const int result = futures[n_job].get();
+    for (unsigned n_job = 0; n_job < work_items.size(); ++n_job) {
+        const int result = work_items[n_job].get_future().get();
         if (result != 0) { VERIFY(report_error(result, ctx[n_job])); }
     }
 }
@@ -1677,7 +1679,7 @@ void bruteforce_fp_fixed(std::uint64_t iter_count, bool use_locale = false) {
     auto ctx = est::make_unique<test_context_fp<Ty>[]>(job_count);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -1704,7 +1706,7 @@ void bruteforce_fp_fixed(std::uint64_t iter_count, bool use_locale = false) {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -1819,7 +1821,7 @@ void bruteforce_fp_sci(std::uint64_t iter_count, bool general) {
     auto ctx = est::make_unique<test_context_fp<Ty>[]>(job_count);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -1846,7 +1848,7 @@ void bruteforce_fp_sci(std::uint64_t iter_count, bool general) {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -1941,7 +1943,7 @@ void bruteforce_fp_hex(std::uint64_t iter_count) {
     auto ctx = est::make_unique<test_context_fp<Ty>[]>(job_count);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -1968,7 +1970,7 @@ void bruteforce_fp_hex(std::uint64_t iter_count) {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -2059,7 +2061,7 @@ void bruteforce_fp_roundtrip(std::uint64_t iter_count) {
     auto ctx = est::make_unique<test_context_fp<Ty>[]>(job_count);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -2086,7 +2088,7 @@ void bruteforce_fp_roundtrip(std::uint64_t iter_count) {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -2185,7 +2187,7 @@ void bruteforce_fp_big_prec(std::uint64_t iter_count) {
     auto ctx = est::make_unique<test_context_fp<Ty>[]>(job_count);
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -2210,7 +2212,7 @@ void bruteforce_fp_big_prec(std::uint64_t iter_count) {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result == 0 || report_error(*result, ctx[n_job])) { break; }
                 thread_pool.acquire_semaphore(0);

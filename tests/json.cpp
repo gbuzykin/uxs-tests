@@ -1,10 +1,10 @@
 #include "uxs_testsuite/suite.h"
-#include "uxs_testsuite/util/not_relocatable_vector.h"
 #include "uxs_testsuite/util/system_tools.h"
 #include "uxs_testsuite/util/thread_pool.h"
 
 #include <uxs/byteseq.h>
 #include <uxs/db/json.h>
+#include <uxs/fixed_dynarray.h>
 #include <uxs/io/byteseqdev.h>
 #include <uxs/io/devbuf.h>
 #include <uxs/io/filebuf.h>
@@ -312,14 +312,14 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer") {
         return uxs::db::json::parse(s) == v;
     };
 
-    util::not_relocatable_vector<test_context> ctx(job_count);
+    uxs::fixed_dynarray<test_context, 0> ctx(uxs::capacity_t{job_count});
     for (unsigned n_job = 0; n_job < job_count; ++n_job) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
         ctx.emplace_back(seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -333,7 +333,7 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer") {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -375,14 +375,14 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (file)") {
         return uxs::db::json::parse(ifile) == v;
     };
 
-    util::not_relocatable_vector<test_context_file> ctx(job_count);
+    uxs::fixed_dynarray<test_context_file, 0> ctx(uxs::capacity_t{job_count});
     for (unsigned n_job = 0; n_job < job_count; ++n_job) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
         ctx.emplace_back(system.get_data_path(uxs::format("json/test-file-{}.json", n_job)), seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -396,7 +396,7 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (file)") {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
                 thread_pool.acquire_semaphore(0);
@@ -487,14 +487,14 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (serialize)") {
         return v == v_ref;
     };
 
-    util::not_relocatable_vector<test_context> ctx(job_count);
+    uxs::fixed_dynarray<test_context, 0> ctx(uxs::capacity_t{job_count});
     for (unsigned n_job = 0; n_job < job_count; ++n_job) {
         std::seed_seq seed{rd(), rd(), rd(), rd(), rd()};
         ctx.emplace_back(seed);
     }
 
     using work_item_t = decltype(util::make_work_item(test_func, std::ref(ctx[0])));
-    util::not_relocatable_vector<work_item_t> work_items(job_count);
+    uxs::fixed_dynarray<work_item_t, 0> work_items(uxs::capacity_t{job_count});
 
     util::thread_pool thread_pool("", job_count);
     thread_pool.set_semaphore(job_count);
@@ -508,7 +508,7 @@ ADD_TEST_CASE_2("1-bruteforce", "json reader and writer (serialize)") {
         if (n_job == job_count) {
             thread_pool.acquire_semaphore(n_job - 1);
             for (n_job = 0; n_job < job_count; ++n_job) {
-                auto result = work_items[n_job].get_future().try_get();
+                const auto result = work_items[n_job].get_future().try_get();
                 if (!result) { continue; }
                 if (*result) { break; }
                 thread_pool.acquire_semaphore(0);
